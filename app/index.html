@@ -1183,7 +1183,8 @@ function calc(gs) {
   o.bank = ratio(2 * p2, p1 + 2 * p2);
   o.bankN = p2; o.recPts = p1 + 2 * p2;   // 뱅크샷 성공 개수 · 이닝 기록이 있는 세트의 득점
   // 공격 성공률 = 샷 기준: 성공(1점 + 뱅크샷 개수) ÷ 시도(성공 + 실패). 실패 = 실패로 끝난 이닝 (목표 점수로 세트를 끝낸 이닝은 실패 없음)
-  const atkMiss = sum(recM, s => s.rec_inn - (s.win && s.pts >= (s.gp || 0) ? 1 : 0));
+  //  홈피처럼 25점 단판(gp 25, 보기에 따라 single 이 풀려 들어옴) · 옛 WC 조별 세트는 마지막 이닝도 시도로 센다
+  const atkMiss = sum(recM, s => s.rec_inn - (s.win && s.pts >= (s.gp || 0) && s.gp !== 25 && !wcGroupOld(s.g) ? 1 : 0));
   o.success = ratio(p1 + p2, p1 + p2 + atkMiss);
   o.atkHit = p1 + p2; o.atkN = p1 + p2 + atkMiss;   // 공격 성공 횟수 / 전체 공격 횟수 (방송요약 칸 아래 작은 글씨)
   const scoreInn = ratio(sum(recM, s => s.scoring), innR);   // 득점한 이닝 비율 → 공타율(무득점 이닝 비율)에만 쓴다

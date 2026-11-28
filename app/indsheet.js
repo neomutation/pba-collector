@@ -1,6 +1,6 @@
 // 캐스터 기록지 · 개인투어 경기 브리핑과 라이브 정보 (팀리그 기록지와 같은 모양, team.js 의 TeamApp.sheet* 에 해당)
 //  자료 = 같은 종목 전체 경기(/api/league, 기권 제외)의 1:1 세트 경기. 이번 시즌 · 통산, 순위는 같은 종목 선수 중 (시즌 3 · 통산 5번 이상, 초구는 5 · 20번)
-//  세트 스코어는 선승 세트 수(경기 target)가 같은 경기끼리 센다 (3선승의 2:2 와 4선승의 2:2 는 다르다)
+//  세트 스코어 · 세트 번호 · 스코어별 초구는 선승 세트 수(경기 target)가 같은 경기끼리 센다 (3선승의 2:2 와 4선승의 2:2 는 다르다, 7세트 경기는 7세트 경기 기록만)
 //  합 · 세 · 단 (기록지 설정 줄, setKind): 합 = 세트제 + 25점 단판(경기 승패 · 에버 · 초구 · 선후공 · 뱅킹 · 공격 성공률은 단판 포함, 세트 승률 · 스코어별 · 흐름은 세트제만),
 //   세 = 세트제만, 단 = 25점 단판만(한 세트짜리 경기로). 세트 승률은 홈피처럼 옛 월드챔피언십 조별예선 세트를 뺀다
 (function () {
@@ -47,13 +47,13 @@
         const os = og && og.sets[i];
         xs.forEach(x => {
           if (setG) { if (!old) add(x.set, s.win); addK(x.st, `${T}|${sk}`, s.win); if (tk) addK(x.tr, `${T}|${tk}`, s.win);
-          if (sq0) addX(x.sq, `${T}|${sq0}`, s); if (sq.length > 1) addK(x.gsq, `${T}|${sq}`, g.win); addK(x.no, s.no, s.win);   // 세트 결과 순서별: 다음 세트 승패 · 초구 / 경기 승패
+          if (sq0) addX(x.sq, `${T}|${sq0}`, s); if (sq.length > 1) addK(x.gsq, `${T}|${sq}`, g.win); addK(x.no, `${T}|${s.no}`, s.win);   // 세트 결과 순서별: 다음 세트 승패 · 초구 / 경기 승패
           addK(x.gs, `${T}|${a}:${b}`, g.win); addK(x.gtr, `${T}|${sk}>${a}:${b}`, g.win); }
           x.pts += s.pts || 0; x.inn += s.inn || 0;
           if (s.p1 != null && s.inn) { const h = s.p1 + (s.p2 || 0); x.sh += h; x.sa += h + s.inn - (s.win && setG && !old ? 1 : 0); }   // 일반 세트 공격 성공률 (승부치기 성공률과 비교). 홈피처럼 단판 · 옛 WC 조별 세트는 마지막 이닝도 시도로
           if (s.first === true) add(x.fst, s.win); else if (s.first === false) add(x.snd, s.win);
           if (s.first && s.first_ball != null && x === e.a && g.tour === curTour) add(e.tourFb, s.first_ball > 0);   // 이번 대회 초구
-          if (s.first && s.first_ball != null) { const r = s.first_ball; x.fbN++; x.fbP += r; if (r >= 2) x.fbM++; add(x.fb, r > 0); addK(x.fbSt, sk, r > 0); add(r > 0 ? x.fbOk : x.fbMiss, s.win); if (r >= 3) add(x.fb3, s.win); }
+          if (s.first && s.first_ball != null) { const r = s.first_ball; x.fbN++; x.fbP += r; if (r >= 2) x.fbM++; add(x.fb, r > 0); addK(x.fbSt, `${T}|${sk}`, r > 0); add(r > 0 ? x.fbOk : x.fbMiss, s.win); if (r >= 3) add(x.fb3, s.win); }
           if (s.first === false && os && os.first_ball != null) { add(os.first_ball > 0 ? x.ofbOk : x.ofbMiss, s.win); if (os.first_ball >= 3) add(x.al3, s.win); }
           if (setG) { if (s.lf === 0) add(x.tie, s.win); else if (s.lf === 1) add(x.keep, s.win); else if (s.lf === -1) add(x.back, s.win);
           if (s.cl) add(x.cl, s.win); }
@@ -120,7 +120,7 @@
     const no = a + b + 1;
     const row = (l, m, k, lab = '', cls = '') => frRow(l, me.s[m][k], me.a[m][k], rk2(D, me, x => rt(x[m][k]), x => cn(x[m][k])), ny, lab, cls);
     const lab = btn && seq.length > 1 ? `<small class="flb${open ? ' on' : ''}" data-flt="${btn}">${no}세트 승률 <span class="dni"></span></small>` : '';
-    return `<div class="frg${open ? ' open' : ''}">` + row(`${no}세트 승률`, 'no', no, lab) + (a + b ? row(`${a}:${b} 세트 승률`, 'st', `${T}|${a}:${b}`)
+    return `<div class="frg${open ? ' open' : ''}">` + row(`${no}세트 승률`, 'no', `${T}|${no}`, lab) + (a + b ? row(`${a}:${b} 세트 승률`, 'st', `${T}|${a}:${b}`)
       + (seq.length > 1 ? row(seqH(seq), 'sq', `${T}|${seq}`, '', ' frx now') : '') : '') + '</div>';
   }
   // ── 이름 아랫줄 3: ① 경기 시작 = 뱅킹 승률 ② 선공 = 초구 묶음 · 초구 뒤 승률 ③ 후공 = 상대 초구 뒤 승률 ──
@@ -134,7 +134,7 @@
     const c = (l, k) => U.xtChip(l, me.s[k], me.a[k], ny, rk2(D, me, x => rt(x[k]), x => cn(x[k]), FB_KEYS.has(k) ? FB_MIN : undefined));
     const avgV = x => x.fbN ? f3(x.fbP / x.fbN) : '–', avgR = rk2(D, me, x => x.fbN ? x.fbP / x.fbN : null, x => x.fbN, FB_MIN);
     const multi = x => ({ w: x.fbM, n: x.fbN });
-    const scChip = sc ? U.xtChip(`${sc} 초구 성공률`, me.s.fbSt[sc], me.a.fbSt[sc], ny, rk2(D, me, x => rt(x.fbSt[sc]), x => cn(x.fbSt[sc]))) : '';
+    const sk = `${T}|${sc}`, scChip = sc ? U.xtChip(`${sc} 초구 성공률`, me.s.fbSt[sk], me.a.fbSt[sk], ny, rk2(D, me, x => rt(x.fbSt[sk]), x => cn(x.fbSt[sk]))) : '';
     const pk = seq && seq.length > 1 ? `${T}|${seq}` : '';
     const fbX = x => x && x.fbN ? { w: x.fbH, n: x.fbN } : null;
     const pathChip = pk ? U.xtChip(seqH(seq), fbX(me.s.sq[pk]), fbX(me.a.sq[pk]), ny, rk2(D, me, x => rt(fbX(x.sq[pk])), x => x.sq[pk] ? x.sq[pk].fbN : 0)).replace('<span class="ti xt', '<span class="ti xt fbp') : '';

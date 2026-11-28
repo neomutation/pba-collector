@@ -834,6 +834,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
     beat(); setInterval(beat, 2000);
     addEventListener('pagehide', () => { try { localStorage.removeItem(WKEY); } catch (e) {} });
     if (window.Predict) Predict.loadInd().then(() => render());   // 개인 기록지 실시간 세트 · 게임 승률은 이 자료가 와야 나온다
-    if (window.TeamApp) { const t = setInterval(() => { render(); if (TeamApp.boardData()) clearInterval(t); }, 1000); }   // 자료를 받으면 브리핑 · 말풍선을 채운다
+    // 팀 자료를 받으면 브리핑 · 말풍선을 채운다. 개인 경기엔 팀 자료가 안 올 수 있으니 팀리그일 때만, 목록 · 입력칸을 쓰는 중에는 다시 그리지 않는다 (고르던 선택이 사라짐)
+    if (window.TeamApp) { const t = setInterval(() => { if (TeamApp.boardData()) { clearInterval(t); render(); return; } if (S.type !== '팀리그') return; const a = document.activeElement; if (a && box.contains(a) && a.matches('input, select, textarea')) return; render(); }, 1000); }
   } else if (S.view === 'min') { fab.hidden = false; }
 })();
