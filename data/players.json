@@ -31211,14 +31211,14 @@
     "birth": "1969-12-03",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/PBA/small/M0017156_S_20260704193722.jpg#1",
     "stats": {
-      "matches": 201,
-      "innings": 5849,
+      "matches": 202,
+      "innings": 5876,
       "avg": 1.601,
       "best_avg": 3.75,
       "hr": 15,
-      "p1": 7577,
-      "p2": 904,
-      "bank": 19.3,
+      "p1": 7613,
+      "p2": 907,
+      "bank": 19.2,
       "long": 9.5,
       "success": 60.8
     },
@@ -34535,16 +34535,16 @@
     "birth": "1995-11-04",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/PBA/small/M0016795_S_2026070420483.jpg#1",
     "stats": {
-      "matches": 160,
-      "innings": 4706,
-      "avg": 1.486,
+      "matches": 161,
+      "innings": 4741,
+      "avg": 1.49,
       "best_avg": 2.813,
       "hr": 14,
-      "p1": 5268,
-      "p2": 873,
-      "bank": 24.9,
-      "long": 8.1,
-      "success": 58.1
+      "p1": 5326,
+      "p2": 879,
+      "bank": 24.8,
+      "long": 8.2,
+      "success": 58.2
     },
     "tours": [
       {
@@ -41713,16 +41713,16 @@
     "birth": "1973-09-10",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/PBA/small/M0022429_S_20260704193640.jpg#1",
     "stats": {
-      "matches": 83,
-      "innings": 2438,
-      "avg": 1.578,
+      "matches": 84,
+      "innings": 2471,
+      "avg": 1.576,
       "best_avg": 3.214,
       "hr": 14,
-      "p1": 2935,
-      "p2": 461,
-      "bank": 23.9,
+      "p1": 2967,
+      "p2": 469,
+      "bank": 24.0,
       "long": 8.5,
-      "success": 60.1
+      "success": 60
     },
     "tours": [
       {
@@ -50361,14 +50361,14 @@
     "birth": "2007-10-18",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/PBA/small/M0021129_S_2026103123389.jpg#1",
     "stats": {
-      "matches": 109,
-      "innings": 3370,
-      "avg": 1.621,
+      "matches": 110,
+      "innings": 3399,
+      "avg": 1.625,
       "best_avg": 3.462,
       "hr": 14,
-      "p1": 4286,
-      "p2": 599,
-      "bank": 21.9,
+      "p1": 4342,
+      "p2": 601,
+      "bank": 21.7,
       "long": 9.9,
       "success": 61.2
     },
