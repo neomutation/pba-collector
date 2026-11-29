@@ -220,7 +220,7 @@ srv.mount_proc('/api/league') do |req, res|
   key = [type, File.mtime(DB_PATH)]
   league_cache.delete_if { |k, _| k[0] == type && k != key }   # DB 가 새로 만들어지면 옛 응답(수십 MB)은 버린다
   league_cache[key] ||= begin
-    list = rows('SELECT g.pst, g.date, g.opp, g.opp_name, g.player, g.player_name, g.tour, g.season, g.seq, g.round_raw, g.round_code, g.single, g.win, g.sw, g.sl, g.avg, g.hr, g.pts, g.inn, g.ball, g.shutout, g.tiebreak, g.sets, g.target, o.sets AS opp_raw FROM games g LEFT JOIN games o ON o.pst = g.pst AND o.player = g.opp WHERE g.type = ?', type)
+    list = rows('SELECT g.pst, g.date, g.opp, g.opp_name, g.player, g.player_name, g.tour, g.season, g.seq, g.round_raw, g.round_code, g.single, g.win, g.sw, g.sl, g.avg, g.hr, g.pts, g.inn, g.ball, g.shutout, g.tiebreak, g.sets, g.target, g.time, o.sets AS opp_raw FROM games g LEFT JOIN games o ON o.pst = g.pst AND o.player = g.opp WHERE g.type = ?', type)
     list = list.map { |g| raw = g.delete('opp_raw'); g.merge('sets' => add_flow!(JSON.parse(g['sets'] || '[]'), raw, type).map { |s| s.reject { |k, _| k == 'runs_list' } }, 'tiebreak' => g['tiebreak'] && JSON.parse(g['tiebreak'])) }
     $stderr.puts "league #{type}: #{list.size}"
     JSON.generate(list)

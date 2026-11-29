@@ -65,13 +65,15 @@ def tour_psts(tour)
         P.league_popups(html).each do |_c, _n, pc|
           ph = PBA.get('/mob/contest_new/code_behind/contest_result_sur_s2.asp',
                        { TourCode: code, iBLCode: rcode, iPage: 1, txt_Search: '', PcPnCode: pc }, false)
-          P.list_matches(ph).each { |p| found[p] ||= { round_code: rcode, round_name: rname, list_kind: 'league' } }
+          tm = P.list_times(ph)
+          P.list_matches(ph).each { |p| found[p] ||= { round_code: rcode, round_name: rname, list_kind: 'league', time: tm[p] } }
         end
         break
       end
       next_ids = P.list_matches(html)
       break if next_ids.empty?
-      next_ids.each { |p| found[p] ||= { round_code: rcode, round_name: rname, list_kind: title } }
+      tm = P.list_times(html)
+      next_ids.each { |p| found[p] ||= { round_code: rcode, round_name: rname, list_kind: title, time: tm[p] } }
       pg += 1
       break if pg > 60
     end
@@ -91,7 +93,7 @@ def collect_match(tour, pst, meta, cache)
     end
     s[:record] = rec
   end
-  sv.merge(tour: tour[:code], round_code: meta[:round_code], round_name: meta[:round_name], list_kind: meta[:list_kind])
+  sv.merge(tour: tour[:code], round_code: meta[:round_code], round_name: meta[:round_name], list_kind: meta[:list_kind], time: meta[:time])
 end
 
 def run_tour(tour, workers)

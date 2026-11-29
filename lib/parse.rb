@@ -33,6 +33,15 @@ module PBA
       html.scan(/setview\(['"]?(\d+)['"]?\)/).flatten.map(&:to_i).uniq
     end
 
+    # 목록 페이지의 경기 시각: { PSTCode => 'YYYY-MM-DD HH:MM' } (세트 경기 칸 머리 '26-11-29 16:20', 시각이 없는 서바이벌 목록은 빈 값)
+    def self.list_times(html)
+      html.split('proud_box_set')[1..-1].to_a.each_with_object({}) do |chunk, h|
+        pst = chunk[/setview\(['"]?(\d+)['"]?\)/, 1] or next
+        d = chunk[/(\d{2})-(\d{2})-(\d{2})\s+(\d{1,2}:\d{2})/] ? "20#{$1}-#{$2}-#{$3} #{$4.rjust(5, '0')}" : nil
+        h[pst.to_i] = d if d
+      end
+    end
+
     def self.league_popups(html)
       html.scan(/showLeagueGamePopup\('[^']*','[^']*','([^']*)','([^']*)','(\d+)'/).map { |c, n, p| [c, n, p.to_i] }.uniq
     end

@@ -19,7 +19,7 @@ db.execute_batch <<~SQL
   CREATE TABLE games(pst INTEGER, tour INTEGER, player TEXT, opp TEXT, player_name TEXT, opp_name TEXT,
                      type TEXT, season INTEGER, seq TEXT, date TEXT, round_code INTEGER, round TEXT, round_raw TEXT,
                      single INTEGER, win INTEGER, sw INTEGER, sl INTEGER, avg REAL, hr INTEGER, pts INTEGER, inn INTEGER,
-                     ball TEXT, shutout INTEGER, tiebreak TEXT, sets TEXT, target INTEGER, PRIMARY KEY(pst, player));
+                     ball TEXT, shutout INTEGER, tiebreak TEXT, sets TEXT, target INTEGER, time TEXT, PRIMARY KEY(pst, player));
   CREATE INDEX games_player ON games(player);
   CREATE INDEX games_pair ON games(player, opp);
   CREATE TABLE results(player TEXT, tour INTEGER, result TEXT, PRIMARY KEY(player, tour));
@@ -38,6 +38,7 @@ end
 pid = ->(code, name) { code ? code : "N:#{name}" }
 names = {}   # id → [name, type]
 games = []
+times = {}
 Dir[File.join(DATA, 'matches', '*.json')].sort.each do |f|
   JSON.parse(File.read(f)).each do |m|
     next unless m['players'] && m['players'].size == 2
@@ -75,13 +76,14 @@ Dir[File.join(DATA, 'matches', '*.json')].sort.each do |f|
                 me['avg'], me['hr'], pts, inn, r[:ball] == 'white' ? 'ㅎ' : (r[:ball] == 'yellow' ? 'ㄴ' : nil),
                 r[:shutout] ? 1 : 0, r[:tiebreak] && JSON.generate(r[:tiebreak].merge(win_flag: r[:tiebreak_win])),
                 JSON.generate(sets.map { |s| s.reject { |k, _| k == :runs } })]
+      times[[r[:pst], id]] = r[:time]   # 홈피 목록의 경기 시각 (target 다음 칸)
     end
   end
 end
 # 몇 세트를 먼저 이겨야 하는 경기인지: 같은 투어·라운드에서 이긴 쪽 세트 수의 최댓값
 target = Hash.new(0)
 games.each { |g| k = [g[1], g[10]]; target[k] = [target[k], [g[15].to_i, g[16].to_i].max].max }
-games.each { |g| g << target[[g[1], g[10]]] }
+games.each { |g| g << target[[g[1], g[10]]] << times[[g[0], g[2]]] }
 db.transaction { games.each { |g| db.execute("INSERT OR REPLACE INTO games VALUES (#{(['?'] * g.size).join(',')})", g) } }
 $stderr.puts "games: #{games.size}"
 

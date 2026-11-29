@@ -280,7 +280,7 @@ body.sheetwin #sheet { left: 0; top: 0; transform: none; width: 100vw; height: 1
 #sheet .board .mid .mscore { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 6px; } #sheet .board .mid .mscore .msl, #sheet .board .mid .mscore .msr { display: flex; align-items: center; gap: 6px; } #sheet .board .mid .mscore .msl { justify-content: flex-end; } #sheet .board .mid .mscore .msr { justify-content: flex-start; }   /* 점수판 '세트 점수 (세트스코어) : (세트스코어) 세트 점수': 쌍점이 가운데 */
 #sheet summary.ssum .sn { min-width: 4.6em; text-align: center; } #sheet summary.ssum .sn .perf.ph { visibility: hidden; margin: 0 4px 0 0; }   /* 세트 결과 줄: P 칩 반대편에 같은 폭 빈 칩을 둬서 'N세트'와 점수가 가운데 */
 .rkbub table.tktip td { padding: 0 4px; text-align: right; color: var(--ink); } .rkbub table.tktip td small { color: var(--sub); font-weight: 500; font-size: 9.5px; margin-left: 2px; } .rkbub table.tktip td.g { color: var(--sub); } .rkbub table.tktip td.g b { font-weight: 600; } .rkbub table.tktip td.k { text-align: center; color: var(--ink); font-weight: 800; padding: 0 8px; }
-.rkbub table.tktip tr.hd td { text-align: center; color: var(--ink); font-weight: 800; padding-bottom: 1px; } .rkbub table.tktip tr.hd2 td { text-align: right; font-size: 10px; color: var(--sub); font-weight: 600; } .rkbub table.tktip tr.atk td { border-bottom: 1px solid var(--line); padding-bottom: 2px; } .rkbub table.tktip tr.atk + tr td { padding-top: 2px; } .rkbub table.tktip tr.atk td.k { color: var(--accent); }   /* 기록지 '이닝' 말풍선: 세트 · 게임 기술 성공률 */
+.rkbub table.tktip tr.hd td { text-align: center; color: var(--ink); font-weight: 800; padding-bottom: 1px; } .rkbub table.tktip tr.hd2 td { text-align: right; font-size: 10px; color: var(--sub); font-weight: 600; } .rkbub table.tktip tr.atk td { border-bottom: 1px solid var(--line); padding-bottom: 2px; } .rkbub table.tktip tr.atk + tr td { padding-top: 2px; } .rkbub table.tktip tr.atk td.k { color: var(--accent); } .rkbub table.tktip tr.bsum td { border-top: 1px solid var(--line); padding-top: 2px; } #sheet table.st tr.bsum td { border-top: 1px solid var(--line); }   /* 기록지 '이닝' 말풍선: 세트 · 게임 기술 성공률 */
 #sheet .ls { display: none; } @media (max-width: 900px) { #sheet .lf { display: none; } #sheet .ls { display: inline; } }
 @media (max-width: 820px) { #sheet .board .mid { max-width: 210px; } #sheet table.mt td { min-width: 2.2em; } #sheet .tinfo .ti { padding: 0 3px; } }
 #sheet .pad button.act.go { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -405,14 +405,17 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
     const row = (l, f, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td class="g">${f(gm[0])}</td><td>${f(st[0])}</td><td class="k">${l}</td><td>${f(st[1])}</td><td class="g">${f(gm[1])}</td></tr>`;
     const o = S.type === '팀리그' && orderOf(si), nm = p => esc((o && o.p && o.p[p] || []).join('·') || S.names[p] || '');
     return `<div class="rkh0">${set.tb ? '승부치기' : `${si + 1}세트`} 기술 성공률<small>세트 · 게임 전체</small></div><table class="tktip"><tr class="hd"><td colspan="2">${nm(0)}</td><td></td><td colspan="2">${nm(1)}</td></tr><tr class="hd2"><td class="g">게임</td><td>세트</td><td></td><td>세트</td><td class="g">게임</td></tr>`
-      + row('공격 성공률', x => c(x.succ, x.att), 'atk') + keys.map(k => row(esc(k), x => ty(x, k))).join('') + '</table>';
+      + row('공격 성공률', x => c(x.succ, x.att), 'atk') + keys.map(k => row(esc(k), x => ty(x, k))).join('')
+      + (gm[0].bAtt || gm[1].bAtt ? row('뱅크샷 합산', x => c(x.bSucc, x.bAtt), 'bsum') : '') + '</table>';   // 맨 아래 = 뱅크샷(1 · 2 · 3) 합친 성공 ÷ 시도
   }
   function typeTable(A, B) {
     const seen = [...new Set(Object.keys(A.type).concat(Object.keys(B.type)))], rest = seen.filter(k => !TECH.includes(k) && !BANK.includes(k) && !isFoul(k));
     const keys = TECH.concat(rest, BANK, FOUL).filter(k => A.type[k] || B.type[k]);
     if (!keys.length) return '<div style="color:var(--sub);padding:6px">아직 공격 기록이 없습니다.</div>';
     const c = (o, k) => { const y = o.type[k]; return y ? `<b>${pc(rt(y.s, y.a))}</b> <small style="color:var(--sub)">${y.s}/${y.a}</small>` : '–'; };
-    return `<table class="st"><thead><tr><th>성공/시도</th><th>공격</th><th>성공/시도</th></tr></thead><tbody>${keys.map(k => `<tr><td class="v">${c(A, k)}</td><td>${chip(k)}</td><td class="v">${c(B, k)}</td></tr>`).join('')}</tbody></table>`;
+    const bs = o => o.bAtt ? `<b>${pc(rt(o.bSucc, o.bAtt))}</b> <small style="color:var(--sub)">${o.bSucc}/${o.bAtt}</small>` : '–';   // 맨 아래 = 뱅크샷(1 · 2 · 3) 합친 성공 ÷ 시도
+    return `<table class="st"><thead><tr><th>성공/시도</th><th>공격</th><th>성공/시도</th></tr></thead><tbody>${keys.map(k => `<tr><td class="v">${c(A, k)}</td><td>${chip(k)}</td><td class="v">${c(B, k)}</td></tr>`).join('')}`
+      + (A.bAtt || B.bAtt ? `<tr class="bsum"><td class="v">${bs(A)}</td><td class="lab">뱅크샷 합산</td><td class="v">${bs(B)}</td></tr>` : '') + '</tbody></table>';
   }
   // 라이브 정보 칩: 묶음마다 가장 긴 항목 이름 폭에 맞춰 이름 칸을 같게 (지금 보이는 이름 기준 · 창 크기가 바뀌면 다시)
   // 가운데 상대 전적: 포스트시즌 맞대결 말풍선

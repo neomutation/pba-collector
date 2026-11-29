@@ -111,7 +111,7 @@ module Model
       wins = srows.count { |s| s[:win] }
       loses = srows.count { |s| !s[:win] }
       { tour: m['tour'], season: tour[:season], type: tour[:type], seq: tour[:seq], pst: m['pst'],
-        date: m['date'], round_code: m['round_code'].to_i, round: (m['round'] == '예선' && m['round_code'].to_i > 0 ? m['round_code'].to_i : round_value(m['round'])), round_raw: m['round'],
+        date: m['date'], time: m['time'], round_code: m['round_code'].to_i, round: (m['round'] == '예선' && m['round_code'].to_i > 0 ? m['round_code'].to_i : round_value(m['round'])), round_raw: m['round'],
         list_kind: m['list_kind'], single: sets.size == 1 && sets[0]['gp'] == 25,
         player: me['name'], opp: op['name'], win: (sets.size == 1 && sets[0]['gp'] == 25 ? mine.(sets[0])['win'] : me['win']), set_score: [me['score'], op['score']],
         tiebreak: trow, tiebreak_win: me['tiebreak_win'], sets: srows,
