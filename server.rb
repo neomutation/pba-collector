@@ -88,7 +88,7 @@ def player(id)
     season_ranks: season_ranks(p['type']).map { |season, h| [season, h[id]] }.select { |_, v| v }.to_h,
     awards: rows('SELECT a.tour, a.avg, a.pst, a.round_desc, t.name, t.season, t.seq FROM awards a JOIN tours t ON t.code = a.tour WHERE a.player = ?', id),
     tours: rows('SELECT * FROM tours WHERE type = ? ORDER BY season, end_date', p['type']),
-    affil: affiliation(id), entry: entries(id, p, games) }
+    affil: affiliation(id), golden: golden(id), entry: entries(id, p, games) }
 end
 
 # 대회 출전 상태: 그 대회 출전 명단(홈피 선수 정보의 대회 목록 = results, 진행 중 대회는 site_tours 이름으로)에 있는지와 경기 기록으로
@@ -149,6 +149,31 @@ def affiliation(id)
     (@subtours[id] || {}).each { |season, v| out[season.to_i].merge!(v) }
   end
   out
+end
+
+# 시즌 끝 골든큐 시상식 수상(data/golden.json, golden.rb). 선수 칸(XXX_CODE)에 이 회원 코드가 있는 상만
+#  [{ season: 시작 연도, cat: tour|team, award:, partner: 베스트 복식상 짝 이름 }] — 팀이 받는 상(팀 대상 · 프런트 · 서포터즈 · 넥스트 챔프)은 회원 코드가 아니라 빠진다
+GOLDEN_AWARDS = {
+  'tour' => [%w[BIG_PRIZE 대상], %w[MONEY_KING 상금왕], %w[BEST_AVERAGE 베스트\ 에버리지상], %w[BANK_SHOT 뱅크샷상], %w[YOUNG_STAR 영스타상], %w[NEW_PLAYER 신인상],
+             %w[DREAM_TOUR 드림투어\ MVP], %w[CHALLENGE_TOUR 챌린지투어\ MVP], %w[BEST_PERFORMANCE 베스트\ 퍼포먼스상], %w[BEST_DRESSER 베스트\ 드레서상], %w[GOOD_PRIZE 모범상], %w[SPORTSMANSHIP 특별상(스포츠맨십상)]],
+  'team' => [%w[BEST_SOLO 베스트\ 단식상], %w[BEST_DOUBLE 베스트\ 복식상], %w[BEST_SEXUAL 베스트\ 혼복상], %w[BEST_TEAMWORK 베스트\ 팀워크상]]
+}.freeze
+def golden(id)
+  path = File.join(ROOT, 'data', 'golden.json')
+  return [] unless File.exist?(path)
+  @golden = nil if @golden_mtime != File.mtime(path)
+  @golden_mtime = File.mtime(path)
+  @golden ||= JSON.parse(File.read(path))
+  GOLDEN_AWARDS.flat_map do |cat, defs|
+    (@golden[cat] || []).flat_map do |r|
+      defs.each_with_index.map do |(key, label), ord|
+        codes = r["#{key}_CODE"].to_s.split(','); names = r[key].to_s.split(',').map(&:strip)
+        i = codes.index(id) or next
+        partner = key == 'BEST_DOUBLE' && codes.size == 4 ? ((rows('SELECT name FROM players WHERE id = ?', codes[i ^ 1]).first || {})['name'] || names[i ^ 1]) : nil
+        { 'season' => r['SEASON'].to_i, 'cat' => cat, 'award' => label, 'ord' => ord, 'partner' => partner }
+      end.compact
+    end
+  end
 end
 
 srv = WEBrick::HTTPServer.new(Port: PORT, BindAddress: '127.0.0.1', AccessLog: [], Logger: WEBrick::Log.new($stderr, WEBrick::Log::WARN))

@@ -36,6 +36,7 @@ else
   ruby -Eutf-8 prizes.rb >> data/collect_app.log 2>&1 || { log "상금 정보 실패 (계속 진행)"; ok=0; }
   ruby -Eutf-8 subtours.rb >> data/collect_app.log 2>&1 || { log "드림·챌린지 정보 실패 (계속 진행)"; ok=0; }
   ruby -Eutf-8 topranking.rb >> data/collect_app.log 2>&1 || { log "톱랭킹 정보 실패 (계속 진행)"; ok=0; }
+  ruby -Eutf-8 golden.rb >> data/collect_app.log 2>&1 || { log "골든큐 수상 정보 실패 (계속 진행)"; ok=0; }
   (( ok )) && echo $MSIG > data/.profiles.sig
 fi
 source lib/buildsig.sh

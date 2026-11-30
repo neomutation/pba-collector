@@ -3223,6 +3223,18 @@ const rkTable = !rkSeasons.length && !p.prize ? '' : `<div class="tw"><table cla
       ${tblR(['#', '선수', '에버', '대회·라운드'], topAvg.map((a, i) => [`${i + 1}`, who(a), `<b>${f3(a.avg)}</b>`, `<span title="${esc(a.tour_name || '')}">${esc(seasonLabel(a.season))} ${esc(tourShort(a.seq))} ${esc(tourSpName(a.tour_name))}</span> ${esc(rn(a))}<span class="s">vs ${esc(a.opp_name || '')} ${a.sw != null ? `${a.sw}:${a.sl}` : ''}</span>`]))}</div></div>
       <div class="note">pbatour.org 공식 수상 기록 기준. 에버 구간별·달성 라운드별 수상 비율은 위쪽 순위 → 톱랭킹에 있습니다.</div>`;
   }
+  // 입상 기록 안 '🏆 수상 경력' 키워드: 시즌 끝 골든큐 시상식(pbatour.org 수상 현황, golden.rb) — 시즌마다 개인투어 · 팀리그 상
+  goldenHtml() {
+    const G = this.data.golden || [], head = '<div class="subhead">🏆 수상 경력</div>';
+    const note = '<div class="note">pbatour.org 수상 현황 · PBA 골든큐(시즌 끝 시상식, 22-23 시즌부터). 팀이 받는 상(팀리그 대상 · 프런트 · 서포터즈 · 넥스트 챔프)은 뺐습니다.</div>';
+    if (!G.length) return `<div data-plabel="🏆 수상 경력">${head}<div class="note">골든큐 시상식 수상 기록이 없습니다.</div>${note}</div>`;
+    const cnt = {}; G.forEach(a => { cnt[a.award] = (cnt[a.award] || 0) + 1; });
+    const sum = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)} <b>${n}</b>`).join(' · ');
+    const cell = (s, cat) => G.filter(a => a.season === s && a.cat === cat).sort((a, b) => a.ord - b.ord)
+      .map(a => `<b>${esc(a.award)}</b>${a.partner ? ` <span class="s">(${esc(a.partner)})</span>` : ''}`).join('<br>') || '–';
+    const ss = [...new Set(G.map(a => a.season))].sort((a, b) => b - a);
+    return `<div data-plabel="🏆 수상 경력">${head}<div class="note" style="margin-top:0">${sum}</div><table class="games"><thead><tr><th>시즌</th><th>개인투어</th><th>팀리그</th></tr></thead><tbody>${ss.map(s => `<tr><td>${seasonLabel(s)}</td><td>${cell(s, 'tour')}</td><td>${cell(s, 'team')}</td></tr>`).join('')}</tbody></table>${note}</div>`;
+  }
   // 기본정보 칸을 눌렀을 때 나오는 히스토리
   kpiDetail(key) {
     const { games, results, awards, tours, player: p } = this.data;
@@ -3260,7 +3272,7 @@ const rkTable = !rkSeasons.length && !p.prize ? '' : `<div class="tw"><table cla
             <td>${last ? `<span class="${last.win ? 'w' : 'l'}">${sc(last)}</span>${setFlow(last)}` : '<span class="s">기록 없음</span>'}</td><td><b>${f3(o.avg)}</b> <span class="mhr">HR ${o.hr ?? '–'}</span></td><td><span class="wlf">${o.win}승 ${o.lose}패</span><span class="wls">${o.win}-${o.lose}</span> ▾</td></tr>
             <tr class="det" hidden><td colspan="5" style="padding:0"><table class="games tpath"><tbody>${rows}</tbody></table></td></tr>`;
         }).join('')}</tbody></table>`;
-      }).join('') + this.finalHtml();
+      }).join('') + this.finalHtml() + this.goldenHtml();
     }
     // 그랜드 에버 = 총득점 ÷ 총이닝 (1:1 경기 전체, 25점 단판 포함·기권 제외), 시즌별 + 통산
     if (key === 'grand') {
