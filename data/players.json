@@ -791,18 +791,22 @@
     "birth": "1977-07-10",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017267.jpg#1",
     "stats": {
-      "matches": 138,
-      "innings": 3880,
-      "avg": 0.703,
+      "matches": 140,
+      "innings": 3924,
+      "avg": 0.704,
       "best_avg": 1.417,
       "hr": 11,
-      "p1": 1972,
-      "p2": 379,
-      "bank": 27.8,
+      "p1": 2002,
+      "p2": 382,
+      "bank": 27.6,
       "long": 1.4,
       "success": 38
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -1299,18 +1303,22 @@
     "birth": "1990-08-09",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017737_S_20260704211422.jpg#1",
     "stats": {
-      "matches": 173,
-      "innings": 5161,
-      "avg": 0.923,
+      "matches": 174,
+      "innings": 5186,
+      "avg": 0.922,
       "best_avg": 1.72,
       "hr": 10,
-      "p1": 3458,
-      "p2": 659,
-      "bank": 27.6,
-      "long": 2.5,
-      "success": 45.4
+      "p1": 3468,
+      "p2": 665,
+      "bank": 27.7,
+      "long": 2.6,
+      "success": 45.3
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "9위"
@@ -1549,18 +1557,22 @@
     "birth": "1985-04-09",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020033.jpg#1",
     "stats": {
-      "matches": 109,
-      "innings": 3017,
-      "avg": 0.728,
+      "matches": 110,
+      "innings": 3035,
+      "avg": 0.73,
       "best_avg": 1.786,
-      "hr": 7,
-      "p1": 1599,
-      "p2": 302,
-      "bank": 27.4,
+      "hr": 8,
+      "p1": 1615,
+      "p2": 303,
+      "bank": 27.3,
       "long": 1.8,
-      "success": 39
+      "success": 39.1
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -1973,18 +1985,22 @@
     "birth": "1990-09-12",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020007_S_20260704192655.jpg#1",
     "stats": {
-      "matches": 201,
-      "innings": 6085,
-      "avg": 0.978,
+      "matches": 203,
+      "innings": 6131,
+      "avg": 0.979,
       "best_avg": 2.778,
       "hr": 11,
-      "p1": 4483,
-      "p2": 744,
-      "bank": 24.9,
+      "p1": 4513,
+      "p2": 752,
+      "bank": 25.0,
       "long": 3.3,
-      "success": 47.5
+      "success": 47.4
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "5위"
@@ -2211,18 +2227,22 @@
     "birth": "1998-06-22",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020028.jpg#1",
     "stats": {
-      "matches": 105,
-      "innings": 2862,
-      "avg": 0.676,
+      "matches": 107,
+      "innings": 2910,
+      "avg": 0.678,
       "best_avg": 1.389,
       "hr": 8,
-      "p1": 1443,
-      "p2": 248,
-      "bank": 25.6,
-      "long": 1.5,
-      "success": 37.4
+      "p1": 1470,
+      "p2": 254,
+      "bank": 25.7,
+      "long": 1.6,
+      "success": 37.5
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "9위"
@@ -2961,16 +2981,16 @@
     "birth": "1975-10-04",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020020_S_20260704172340.jpg#1",
     "stats": {
-      "matches": 136,
-      "innings": 3577,
-      "avg": 0.926,
+      "matches": 137,
+      "innings": 3600,
+      "avg": 0.927,
       "best_avg": 1.923,
       "hr": 10,
-      "p1": 2461,
-      "p2": 429,
-      "bank": 25.9,
+      "p1": 2482,
+      "p2": 431,
+      "bank": 25.8,
       "long": 3.3,
-      "success": 45.3
+      "success": 45.4
     },
     "tours": [
       {
@@ -3179,18 +3199,22 @@
     "birth": "2000-03-06",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020057.jpg#1",
     "stats": {
-      "matches": 95,
-      "innings": 2608,
-      "avg": 0.654,
+      "matches": 97,
+      "innings": 2656,
+      "avg": 0.659,
       "best_avg": 1.923,
       "hr": 10,
-      "p1": 1233,
-      "p2": 237,
+      "p1": 1265,
+      "p2": 243,
       "bank": 27.8,
       "long": 1.3,
-      "success": 36.2
+      "success": 36.3
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -3393,18 +3417,22 @@
     "birth": "1995-04-17",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017166_S_2026070419561.jpg#1",
     "stats": {
-      "matches": 187,
-      "innings": 5492,
-      "avg": 0.859,
+      "matches": 188,
+      "innings": 5511,
+      "avg": 0.86,
       "best_avg": 3.143,
       "hr": 14,
-      "p1": 3499,
-      "p2": 617,
+      "p1": 3514,
+      "p2": 621,
       "bank": 26.1,
-      "long": 2.3,
+      "long": 2.4,
       "success": 43.6
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -3679,18 +3707,22 @@
     "birth": "1983-01-13",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017225_S_20260704204649.jpg#1",
     "stats": {
-      "matches": 304,
-      "innings": 8728,
-      "avg": 1.063,
+      "matches": 306,
+      "innings": 8753,
+      "avg": 1.066,
       "best_avg": 3.125,
       "hr": 13,
-      "p1": 7027,
-      "p2": 1140,
+      "p1": 7063,
+      "p2": 1147,
       "bank": 24.5,
-      "long": 4.0,
-      "success": 49.7
+      "long": 4.1,
+      "success": 49.8
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "2위"
@@ -3965,16 +3997,16 @@
     "birth": "1999-07-26",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017164_S_20260730212921.jpg#1",
     "stats": {
-      "matches": 187,
-      "innings": 5544,
-      "avg": 0.847,
+      "matches": 188,
+      "innings": 5560,
+      "avg": 0.849,
       "best_avg": 2.2,
       "hr": 11,
-      "p1": 3425,
-      "p2": 640,
-      "bank": 27.2,
+      "p1": 3448,
+      "p2": 641,
+      "bank": 27.1,
       "long": 2.3,
-      "success": 43
+      "success": 43.1
     },
     "tours": [
       {
@@ -4255,14 +4287,14 @@
     "birth": "1992-11-09",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022049_S_20260704204714.jpg#1",
     "stats": {
-      "matches": 106,
-      "innings": 2879,
-      "avg": 0.846,
+      "matches": 107,
+      "innings": 2904,
+      "avg": 0.848,
       "best_avg": 1.786,
       "hr": 11,
-      "p1": 1878,
-      "p2": 284,
-      "bank": 23.2,
+      "p1": 1895,
+      "p2": 288,
+      "bank": 23.3,
       "long": 2.7,
       "success": 43.5
     },
@@ -4461,18 +4493,22 @@
     "birth": "1991-07-07",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017200_S_20250629165023.jpg#1",
     "stats": {
-      "matches": 158,
-      "innings": 4258,
-      "avg": 0.731,
+      "matches": 160,
+      "innings": 4295,
+      "avg": 0.734,
       "best_avg": 2.778,
       "hr": 10,
-      "p1": 2218,
-      "p2": 448,
-      "bank": 28.8,
-      "long": 1.7,
-      "success": 38.7
+      "p1": 2250,
+      "p2": 453,
+      "bank": 28.7,
+      "long": 1.8,
+      "success": 38.8
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -4735,13 +4771,13 @@
     "birth": "1980-02-03",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017319_S_20260704172441.jpg#1",
     "stats": {
-      "matches": 152,
-      "innings": 4375,
+      "matches": 153,
+      "innings": 4401,
       "avg": 0.824,
       "best_avg": 2.273,
       "hr": 11,
-      "p1": 2627,
-      "p2": 494,
+      "p1": 2642,
+      "p2": 497,
       "bank": 27.3,
       "long": 2.2,
       "success": 42.3
@@ -4989,14 +5025,14 @@
     "birth": "1998-11-23",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017162_S_20260704211451.jpg#1",
     "stats": {
-      "matches": 202,
-      "innings": 5836,
-      "avg": 0.896,
+      "matches": 203,
+      "innings": 5856,
+      "avg": 0.898,
       "best_avg": 2.2,
       "hr": 10,
-      "p1": 3811,
-      "p2": 717,
-      "bank": 27.3,
+      "p1": 3826,
+      "p2": 722,
+      "bank": 27.4,
       "long": 2.6,
       "success": 44.6
     },
@@ -5549,18 +5585,22 @@
     "birth": "1979-12-10",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017206.jpg#1",
     "stats": {
-      "matches": 123,
-      "innings": 3223,
-      "avg": 0.682,
+      "matches": 125,
+      "innings": 3262,
+      "avg": 0.689,
       "best_avg": 2.273,
       "hr": 10,
-      "p1": 1618,
-      "p2": 291,
-      "bank": 26.5,
-      "long": 1.6,
-      "success": 37.3
+      "p1": 1636,
+      "p2": 308,
+      "bank": 27.4,
+      "long": 1.7,
+      "success": 37.5
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -5807,14 +5847,14 @@
     "birth": "1996-06-16",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017161_S_20260704193612.jpg#1",
     "stats": {
-      "matches": 212,
-      "innings": 6058,
-      "avg": 0.926,
+      "matches": 213,
+      "innings": 6083,
+      "avg": 0.925,
       "best_avg": 2.056,
       "hr": 13,
-      "p1": 4243,
-      "p2": 688,
-      "bank": 24.5,
+      "p1": 4260,
+      "p2": 689,
+      "bank": 24.4,
       "long": 2.8,
       "success": 45.7
     },
@@ -6097,14 +6137,14 @@
     "birth": "1977-08-01",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017213.jpg#1",
     "stats": {
-      "matches": 129,
-      "innings": 3545,
+      "matches": 130,
+      "innings": 3560,
       "avg": 0.732,
       "best_avg": 1.417,
       "hr": 12,
-      "p1": 1824,
+      "p1": 1836,
       "p2": 387,
-      "bank": 29.8,
+      "bank": 29.7,
       "long": 2.0,
       "success": 38.7
     },
@@ -6371,13 +6411,13 @@
     "birth": "1977-01-03",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017192.jpg#1",
     "stats": {
-      "matches": 136,
-      "innings": 3758,
+      "matches": 137,
+      "innings": 3784,
       "avg": 0.707,
       "best_avg": 1.571,
       "hr": 9,
-      "p1": 1881,
-      "p2": 390,
+      "p1": 1894,
+      "p2": 392,
       "bank": 29.3,
       "long": 1.4,
       "success": 37.9
@@ -6649,18 +6689,22 @@
     "birth": "1980-08-10",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017219.jpg#1",
     "stats": {
-      "matches": 125,
-      "innings": 3243,
-      "avg": 0.66,
+      "matches": 127,
+      "innings": 3284,
+      "avg": 0.661,
       "best_avg": 1.667,
       "hr": 8,
-      "p1": 1654,
-      "p2": 243,
-      "bank": 22.7,
+      "p1": 1677,
+      "p2": 247,
+      "bank": 22.8,
       "long": 0.9,
       "success": 37
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -7193,16 +7237,16 @@
     "birth": "2001-04-06",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017780_S_20260704203551.jpg#1",
     "stats": {
-      "matches": 134,
-      "innings": 3707,
-      "avg": 0.805,
+      "matches": 135,
+      "innings": 3730,
+      "avg": 0.807,
       "best_avg": 1.923,
       "hr": 10,
-      "p1": 2199,
-      "p2": 400,
+      "p1": 2215,
+      "p2": 404,
       "bank": 26.7,
       "long": 2.3,
-      "success": 41.7
+      "success": 41.8
     },
     "tours": [
       {
@@ -7435,16 +7479,16 @@
     "birth": "1995-10-28",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017176_S_20260704192617.jpg#1",
     "stats": {
-      "matches": 164,
-      "innings": 4845,
-      "avg": 0.757,
-      "best_avg": 1.667,
+      "matches": 165,
+      "innings": 4858,
+      "avg": 0.76,
+      "best_avg": 1.923,
       "hr": 11,
-      "p1": 2684,
-      "p2": 498,
-      "bank": 27.1,
+      "p1": 2705,
+      "p2": 500,
+      "bank": 27.0,
       "long": 2.2,
-      "success": 40.2
+      "success": 40.3
     },
     "tours": [
       {
@@ -7721,18 +7765,22 @@
     "birth": "1997-10-28",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017738_S_20260704181428.jpg#1",
     "stats": {
-      "matches": 143,
-      "innings": 4208,
+      "matches": 144,
+      "innings": 4231,
       "avg": 0.813,
       "best_avg": 2.083,
       "hr": 11,
-      "p1": 2451,
-      "p2": 487,
+      "p1": 2466,
+      "p2": 489,
       "bank": 28.4,
       "long": 2.2,
       "success": 41.7
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "17위"
@@ -7967,18 +8015,22 @@
     "birth": "1999-04-15",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017179_S_20250930131330.jpg#1",
     "stats": {
-      "matches": 139,
-      "innings": 3452,
-      "avg": 0.745,
+      "matches": 141,
+      "innings": 3500,
+      "avg": 0.746,
       "best_avg": 1.65,
       "hr": 11,
-      "p1": 1828,
-      "p2": 375,
-      "bank": 29.1,
+      "p1": 1857,
+      "p2": 380,
+      "bank": 29.0,
       "long": 1.9,
       "success": 39.1
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -8237,14 +8289,14 @@
     "birth": "1971-12-03",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017168.jpg#1",
     "stats": {
-      "matches": 137,
-      "innings": 4073,
+      "matches": 138,
+      "innings": 4103,
       "avg": 0.707,
       "best_avg": 1.786,
       "hr": 10,
-      "p1": 2045,
-      "p2": 419,
-      "bank": 29.1,
+      "p1": 2056,
+      "p2": 424,
+      "bank": 29.2,
       "long": 1.6,
       "success": 38
     },
@@ -8515,18 +8567,22 @@
     "birth": "1996-02-07",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017224_S_20260704211233.jpg#1",
     "stats": {
-      "matches": 196,
-      "innings": 5931,
-      "avg": 0.837,
+      "matches": 197,
+      "innings": 5959,
+      "avg": 0.836,
       "best_avg": 1.933,
       "hr": 10,
-      "p1": 3638,
+      "p1": 3653,
       "p2": 670,
-      "bank": 26.9,
+      "bank": 26.8,
       "long": 2.3,
       "success": 42.8
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "9위"
@@ -8801,18 +8857,22 @@
     "birth": "1993-04-20",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022008.jpg#1",
     "stats": {
-      "matches": 61,
-      "innings": 1897,
-      "avg": 0.566,
+      "matches": 62,
+      "innings": 1924,
+      "avg": 0.564,
       "best_avg": 1.19,
       "hr": 8,
-      "p1": 697,
-      "p2": 189,
-      "bank": 35.2,
+      "p1": 707,
+      "p2": 190,
+      "bank": 35.0,
       "long": 0.8,
-      "success": 32
+      "success": 31.9
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -9545,16 +9605,16 @@
     "birth": "1969-09-14",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020047_S_20250912162243.jpg#1",
     "stats": {
-      "matches": 42,
-      "innings": 1114,
-      "avg": 0.441,
+      "matches": 43,
+      "innings": 1135,
+      "avg": 0.439,
       "best_avg": 1.19,
       "hr": 6,
-      "p1": 357,
+      "p1": 364,
       "p2": 67,
-      "bank": 27.3,
+      "bank": 26.9,
       "long": 0.4,
-      "success": 27.6
+      "success": 27.5
     },
     "tours": [
       {
@@ -10055,13 +10115,13 @@
     "birth": "1975-10-08",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017183.jpg#1",
     "stats": {
-      "matches": 102,
-      "innings": 2696,
-      "avg": 0.601,
+      "matches": 103,
+      "innings": 2721,
+      "avg": 0.602,
       "best_avg": 1.345,
       "hr": 7,
-      "p1": 1180,
-      "p2": 220,
+      "p1": 1191,
+      "p2": 223,
       "bank": 27.2,
       "long": 1.1,
       "success": 34.2
@@ -10507,18 +10567,22 @@
     "birth": "2005-03-13",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022405.jpg#1",
     "stats": {
-      "matches": 45,
-      "innings": 1244,
-      "avg": 0.532,
+      "matches": 46,
+      "innings": 1274,
+      "avg": 0.527,
       "best_avg": 1.0,
       "hr": 9,
-      "p1": 518,
-      "p2": 72,
-      "bank": 21.8,
+      "p1": 526,
+      "p2": 73,
+      "bank": 21.7,
       "long": 0.9,
-      "success": 32.2
+      "success": 32
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -10661,18 +10725,22 @@
     "birth": "2004-03-18",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022434_S_20260704192644.jpg#1",
     "stats": {
-      "matches": 88,
-      "innings": 2313,
-      "avg": 0.833,
+      "matches": 90,
+      "innings": 2361,
+      "avg": 0.835,
       "best_avg": 1.923,
       "hr": 10,
-      "p1": 1474,
-      "p2": 228,
-      "bank": 23.6,
+      "p1": 1504,
+      "p2": 236,
+      "bank": 23.9,
       "long": 2.8,
-      "success": 42.7
+      "success": 42.8
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "17위"
@@ -11271,18 +11339,22 @@
     "birth": "2001-08-06",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020070.jpg#1",
     "stats": {
-      "matches": 105,
-      "innings": 2956,
-      "avg": 0.633,
+      "matches": 107,
+      "innings": 3012,
+      "avg": 0.634,
       "best_avg": 1.786,
       "hr": 11,
-      "p1": 1368,
-      "p2": 252,
+      "p1": 1397,
+      "p2": 257,
       "bank": 26.9,
       "long": 1.4,
       "success": 35.6
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "17위"
@@ -11943,18 +12015,22 @@
     "birth": "1974-08-03",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017216.jpg#1",
     "stats": {
-      "matches": 103,
-      "innings": 2859,
-      "avg": 0.568,
+      "matches": 104,
+      "innings": 2876,
+      "avg": 0.569,
       "best_avg": 1.389,
       "hr": 9,
-      "p1": 1189,
-      "p2": 217,
+      "p1": 1200,
+      "p2": 218,
       "bank": 26.7,
-      "long": 0.8,
-      "success": 33
+      "long": 0.9,
+      "success": 33.1
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -12395,18 +12471,22 @@
     "birth": "1979-04-22",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0021111.jpg#1",
     "stats": {
-      "matches": 70,
-      "innings": 1960,
-      "avg": 0.538,
+      "matches": 71,
+      "innings": 1987,
+      "avg": 0.539,
       "best_avg": 1.042,
       "hr": 7,
-      "p1": 762,
-      "p2": 146,
+      "p1": 774,
+      "p2": 148,
       "bank": 27.7,
       "long": 0.7,
       "success": 31.7
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -12905,18 +12985,22 @@
     "birth": "1975-07-04",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020045_S_20250912160747.jpg#1",
     "stats": {
-      "matches": 30,
-      "innings": 794,
-      "avg": 0.552,
+      "matches": 31,
+      "innings": 814,
+      "avg": 0.558,
       "best_avg": 1.0,
       "hr": 6,
-      "p1": 326,
-      "p2": 56,
+      "p1": 338,
+      "p2": 58,
       "bank": 25.6,
-      "long": 0.6,
-      "success": 32.5
+      "long": 0.7,
+      "success": 32.8
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -13003,18 +13087,22 @@
     "birth": "1983-03-29",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020002.jpg#1",
     "stats": {
-      "matches": 68,
-      "innings": 1989,
-      "avg": 0.472,
-      "best_avg": 0.862,
+      "matches": 70,
+      "innings": 2025,
+      "avg": 0.48,
+      "best_avg": 1.087,
       "hr": 7,
-      "p1": 712,
-      "p2": 113,
-      "bank": 24.1,
+      "p1": 734,
+      "p2": 119,
+      "bank": 24.5,
       "long": 0.4,
-      "success": 29.3
+      "success": 29.6
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -13225,18 +13313,22 @@
     "birth": "1995-07-26",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022004_S_20260504170741.png#1",
     "stats": {
-      "matches": 68,
-      "innings": 1793,
-      "avg": 0.601,
+      "matches": 70,
+      "innings": 1840,
+      "avg": 0.607,
       "best_avg": 2.083,
       "hr": 9,
-      "p1": 763,
-      "p2": 158,
-      "bank": 29.3,
+      "p1": 786,
+      "p2": 166,
+      "bank": 29.7,
       "long": 1.3,
-      "success": 33.9
+      "success": 34.1
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -13807,18 +13899,22 @@
     "birth": "2003-10-04",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022048_S_20260704193558.jpg#1",
     "stats": {
-      "matches": 86,
-      "innings": 2225,
-      "avg": 0.698,
+      "matches": 87,
+      "innings": 2247,
+      "avg": 0.696,
       "best_avg": 2.083,
       "hr": 10,
-      "p1": 1067,
-      "p2": 246,
-      "bank": 31.6,
+      "p1": 1075,
+      "p2": 247,
+      "bank": 31.5,
       "long": 1.9,
-      "success": 37.3
+      "success": 37.2
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -13993,18 +14089,22 @@
     "birth": "2005-03-30",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0024001.jpg#1",
     "stats": {
-      "matches": 40,
-      "innings": 1132,
-      "avg": 0.623,
+      "matches": 41,
+      "innings": 1155,
+      "avg": 0.622,
       "best_avg": 1.136,
       "hr": 7,
-      "p1": 492,
-      "p2": 107,
+      "p1": 501,
+      "p2": 109,
       "bank": 30.3,
-      "long": 0.8,
+      "long": 0.9,
       "success": 34.7
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -14297,16 +14397,16 @@
     "birth": "1977-09-24",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017212.jpg#1",
     "stats": {
-      "matches": 90,
-      "innings": 2519,
-      "avg": 0.495,
-      "best_avg": 0.92,
+      "matches": 92,
+      "innings": 2569,
+      "avg": 0.501,
+      "best_avg": 0.96,
       "hr": 8,
-      "p1": 988,
-      "p2": 129,
-      "bank": 20.7,
+      "p1": 1018,
+      "p2": 135,
+      "bank": 21.0,
       "long": 1.0,
-      "success": 30.7
+      "success": 31
     },
     "tours": [
       {
@@ -14991,16 +15091,16 @@
     "birth": "2000-02-29",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022413.jpg#1",
     "stats": {
-      "matches": 47,
-      "innings": 1438,
-      "avg": 0.643,
+      "matches": 48,
+      "innings": 1464,
+      "avg": 0.648,
       "best_avg": 1.389,
       "hr": 8,
-      "p1": 613,
-      "p2": 156,
-      "bank": 33.7,
+      "p1": 634,
+      "p2": 157,
+      "bank": 33.1,
       "long": 1.5,
-      "success": 35.1
+      "success": 35.3
     },
     "tours": [
       {
@@ -15113,18 +15213,22 @@
     "birth": "2002-12-04",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0024003_S_20250630174938.jpg#1",
     "stats": {
-      "matches": 49,
-      "innings": 1324,
-      "avg": 0.715,
-      "best_avg": 1.389,
+      "matches": 51,
+      "innings": 1358,
+      "avg": 0.734,
+      "best_avg": 1.563,
       "hr": 11,
-      "p1": 687,
-      "p2": 130,
-      "bank": 27.5,
-      "long": 2.0,
-      "success": 38.2
+      "p1": 725,
+      "p2": 136,
+      "bank": 27.3,
+      "long": 2.2,
+      "success": 38.9
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -15887,18 +15991,22 @@
     "birth": "1985-04-08",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017209.jpg#1",
     "stats": {
-      "matches": 126,
-      "innings": 3317,
-      "avg": 0.638,
+      "matches": 127,
+      "innings": 3343,
+      "avg": 0.637,
       "best_avg": 1.333,
       "hr": 9,
-      "p1": 1586,
-      "p2": 266,
-      "bank": 25.1,
+      "p1": 1589,
+      "p2": 270,
+      "bank": 25.4,
       "long": 1.0,
-      "success": 35.9
+      "success": 35.8
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -16315,16 +16423,16 @@
     "birth": "1979-12-23",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022025.jpg#1",
     "stats": {
-      "matches": 50,
-      "innings": 1332,
-      "avg": 0.57,
+      "matches": 52,
+      "innings": 1381,
+      "avg": 0.577,
       "best_avg": 1.19,
       "hr": 7,
-      "p1": 504,
-      "p2": 128,
-      "bank": 33.7,
+      "p1": 530,
+      "p2": 134,
+      "bank": 33.6,
       "long": 1.2,
-      "success": 32.2
+      "success": 32.5
     },
     "tours": [
       {
@@ -16639,15 +16747,15 @@
     "birth": "2005-04-24",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022406_S_20260704192630.jpg#1",
     "stats": {
-      "matches": 56,
-      "innings": 1497,
-      "avg": 0.621,
+      "matches": 57,
+      "innings": 1527,
+      "avg": 0.62,
       "best_avg": 1.19,
       "hr": 7,
-      "p1": 703,
-      "p2": 114,
-      "bank": 24.5,
-      "long": 1.0,
+      "p1": 718,
+      "p2": 115,
+      "bank": 24.3,
+      "long": 1.1,
       "success": 35.3
     },
     "tours": [
@@ -17059,13 +17167,13 @@
     "birth": "1990-04-06",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017318.jpg#1",
     "stats": {
-      "matches": 77,
-      "innings": 2055,
+      "matches": 78,
+      "innings": 2080,
       "avg": 0.519,
       "best_avg": 1.0,
       "hr": 7,
-      "p1": 775,
-      "p2": 146,
+      "p1": 783,
+      "p2": 148,
       "bank": 27.4,
       "long": 0.6,
       "success": 30.9
@@ -17703,18 +17811,22 @@
     "birth": "1988-03-03",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022400_S_20250912160652.jpg#1",
     "stats": {
-      "matches": 34,
-      "innings": 878,
-      "avg": 0.498,
+      "matches": 36,
+      "innings": 931,
+      "avg": 0.502,
       "best_avg": 1.087,
       "hr": 8,
-      "p1": 331,
-      "p2": 53,
-      "bank": 24.3,
-      "long": 0.5,
-      "success": 30.4
+      "p1": 353,
+      "p2": 57,
+      "bank": 24.4,
+      "long": 0.4,
+      "success": 30.6
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -18269,16 +18381,16 @@
     "birth": "1982-08-28",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022433.jpg#1",
     "stats": {
-      "matches": 64,
-      "innings": 1697,
-      "avg": 0.631,
+      "matches": 65,
+      "innings": 1713,
+      "avg": 0.63,
       "best_avg": 2.5,
       "hr": 12,
-      "p1": 820,
-      "p2": 126,
-      "bank": 23.5,
+      "p1": 825,
+      "p2": 128,
+      "bank": 23.7,
       "long": 1.1,
-      "success": 35.8
+      "success": 35.7
     },
     "tours": [
       {
@@ -18427,14 +18539,14 @@
     "birth": "1992-12-21",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017172_S_2026070419577.jpg#1",
     "stats": {
-      "matches": 136,
-      "innings": 3902,
-      "avg": 0.692,
+      "matches": 137,
+      "innings": 3924,
+      "avg": 0.694,
       "best_avg": 1.471,
       "hr": 10,
-      "p1": 1957,
-      "p2": 373,
-      "bank": 27.6,
+      "p1": 1972,
+      "p2": 378,
+      "bank": 27.7,
       "long": 1.4,
       "success": 37.7
     },
@@ -18701,18 +18813,22 @@
     "birth": "2001-12-12",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020077_S_20260704172324.jpg#1",
     "stats": {
-      "matches": 99,
-      "innings": 2802,
-      "avg": 0.691,
+      "matches": 101,
+      "innings": 2846,
+      "avg": 0.696,
       "best_avg": 1.467,
       "hr": 11,
-      "p1": 1365,
-      "p2": 288,
-      "bank": 29.7,
-      "long": 1.5,
-      "success": 37.5
+      "p1": 1398,
+      "p2": 294,
+      "bank": 29.6,
+      "long": 1.6,
+      "success": 37.6
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "17위"
@@ -19033,18 +19149,22 @@
     "birth": "1982-01-14",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0021112.jpg#1",
     "stats": {
-      "matches": 70,
-      "innings": 1808,
-      "avg": 0.601,
-      "best_avg": 1.0,
+      "matches": 72,
+      "innings": 1855,
+      "avg": 0.61,
+      "best_avg": 1.25,
       "hr": 9,
-      "p1": 790,
-      "p2": 148,
-      "bank": 27.3,
-      "long": 1.2,
-      "success": 34.2
+      "p1": 827,
+      "p2": 152,
+      "bank": 26.9,
+      "long": 1.1,
+      "success": 34.6
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -19223,18 +19343,22 @@
     "birth": "1985-01-13",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022026.jpg#1",
     "stats": {
-      "matches": 71,
-      "innings": 1907,
-      "avg": 0.658,
+      "matches": 72,
+      "innings": 1931,
+      "avg": 0.66,
       "best_avg": 1.316,
       "hr": 7,
-      "p1": 906,
-      "p2": 175,
-      "bank": 27.9,
-      "long": 1.3,
-      "success": 36.2
+      "p1": 923,
+      "p2": 176,
+      "bank": 27.6,
+      "long": 1.2,
+      "success": 36.3
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -19637,18 +19761,22 @@
     "birth": "1997-10-08",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020006.jpg#1",
     "stats": {
-      "matches": 96,
-      "innings": 2441,
-      "avg": 0.663,
+      "matches": 97,
+      "innings": 2464,
+      "avg": 0.664,
       "best_avg": 1.667,
       "hr": 10,
-      "p1": 1208,
-      "p2": 205,
+      "p1": 1223,
+      "p2": 207,
       "bank": 25.3,
       "long": 1.3,
-      "success": 36.7
+      "success": 36.8
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "17위"
@@ -19851,18 +19979,22 @@
     "birth": "1992-07-14",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020023.jpg#1",
     "stats": {
-      "matches": 73,
-      "innings": 1962,
-      "avg": 0.608,
+      "matches": 75,
+      "innings": 2017,
+      "avg": 0.614,
       "best_avg": 1.471,
       "hr": 8,
-      "p1": 854,
-      "p2": 169,
-      "bank": 28.4,
+      "p1": 885,
+      "p2": 177,
+      "bank": 28.6,
       "long": 1.3,
-      "success": 34.3
+      "success": 34.5
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -20057,14 +20189,14 @@
     "birth": "1995-02-04",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020029.jpg#1",
     "stats": {
-      "matches": 46,
-      "innings": 1359,
-      "avg": 0.586,
+      "matches": 47,
+      "innings": 1376,
+      "avg": 0.587,
       "best_avg": 1.19,
       "hr": 6,
-      "p1": 610,
-      "p2": 94,
-      "bank": 23.6,
+      "p1": 615,
+      "p2": 97,
+      "bank": 24.0,
       "long": 0.9,
       "success": 34.2
     },
@@ -20179,16 +20311,16 @@
     "birth": "2001-06-14",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022002_S_2026112320340.jpg#1",
     "stats": {
-      "matches": 54,
-      "innings": 1468,
-      "avg": 0.516,
+      "matches": 55,
+      "innings": 1494,
+      "avg": 0.517,
       "best_avg": 1.1,
       "hr": 9,
-      "p1": 541,
-      "p2": 109,
+      "p1": 552,
+      "p2": 111,
       "bank": 28.7,
       "long": 0.6,
-      "success": 30.7
+      "success": 30.8
     },
     "tours": [
       {
@@ -20341,13 +20473,13 @@
     "birth": "1979-01-13",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017169.jpg#1",
     "stats": {
-      "matches": 113,
-      "innings": 2967,
+      "matches": 114,
+      "innings": 2985,
       "avg": 0.639,
       "best_avg": 1.786,
       "hr": 8,
-      "p1": 1401,
-      "p2": 248,
+      "p1": 1408,
+      "p2": 250,
       "bank": 26.2,
       "long": 1.4,
       "success": 35.8
@@ -20603,18 +20735,22 @@
     "birth": "1970-08-25",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017315.jpg#1",
     "stats": {
-      "matches": 87,
-      "innings": 2327,
+      "matches": 88,
+      "innings": 2355,
       "avg": 0.543,
       "best_avg": 1.389,
       "hr": 8,
-      "p1": 888,
-      "p2": 188,
-      "bank": 29.8,
+      "p1": 899,
+      "p2": 190,
+      "bank": 29.7,
       "long": 0.8,
       "success": 31.7
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -20837,18 +20973,22 @@
     "birth": "1993-06-23",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017324.jpg#1",
     "stats": {
-      "matches": 127,
-      "innings": 3357,
-      "avg": 0.725,
+      "matches": 129,
+      "innings": 3403,
+      "avg": 0.723,
       "best_avg": 2.5,
       "hr": 10,
-      "p1": 1733,
-      "p2": 352,
+      "p1": 1752,
+      "p2": 356,
       "bank": 28.9,
       "long": 1.9,
-      "success": 38.5
+      "success": 38.4
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -21075,16 +21215,16 @@
     "birth": "1993-01-25",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017322.jpg#1",
     "stats": {
-      "matches": 114,
-      "innings": 2924,
-      "avg": 0.672,
+      "matches": 115,
+      "innings": 2943,
+      "avg": 0.671,
       "best_avg": 1.563,
       "hr": 9,
-      "p1": 1464,
-      "p2": 251,
-      "bank": 25.5,
+      "p1": 1468,
+      "p2": 253,
+      "bank": 25.6,
       "long": 1.5,
-      "success": 37.1
+      "success": 37
     },
     "tours": [
       {
@@ -21527,14 +21667,14 @@
     "birth": "1990-02-23",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020004.jpg#1",
     "stats": {
-      "matches": 110,
-      "innings": 2838,
-      "avg": 0.737,
+      "matches": 111,
+      "innings": 2850,
+      "avg": 0.738,
       "best_avg": 1.923,
       "hr": 9,
-      "p1": 1544,
-      "p2": 275,
-      "bank": 26.3,
+      "p1": 1547,
+      "p2": 278,
+      "bank": 26.4,
       "long": 2.0,
       "success": 39.2
     },
@@ -22129,18 +22269,22 @@
     "birth": "1971-05-15",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017178_S_2025083117016.png#1",
     "stats": {
-      "matches": 105,
-      "innings": 2883,
-      "avg": 0.553,
+      "matches": 106,
+      "innings": 2911,
+      "avg": 0.55,
       "best_avg": 1.389,
       "hr": 10,
-      "p1": 1158,
+      "p1": 1167,
       "p2": 218,
-      "bank": 27.4,
+      "bank": 27.2,
       "long": 1.0,
       "success": 32.3
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -22861,18 +23005,22 @@
     "birth": "2004-02-23",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022431.jpg#1",
     "stats": {
-      "matches": 64,
-      "innings": 1725,
+      "matches": 65,
+      "innings": 1752,
       "avg": 0.682,
       "best_avg": 1.563,
       "hr": 13,
-      "p1": 853,
-      "p2": 162,
+      "p1": 866,
+      "p2": 164,
       "bank": 27.5,
       "long": 1.7,
       "success": 37.1
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "17위"
@@ -23589,18 +23737,22 @@
     "birth": "1979-02-03",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0023172_S_20260517165529.png#1",
     "stats": {
-      "matches": 90,
-      "innings": 2664,
-      "avg": 0.869,
+      "matches": 92,
+      "innings": 2719,
+      "avg": 0.865,
       "best_avg": 2.083,
       "hr": 10,
-      "p1": 1724,
-      "p2": 301,
-      "bank": 25.9,
+      "p1": 1747,
+      "p2": 308,
+      "bank": 26.1,
       "long": 2.5,
-      "success": 43.9
+      "success": 43.7
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "3위"
@@ -23731,16 +23883,16 @@
     "birth": "1992-11-02",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017198_S_20261031233626.jpg#1",
     "stats": {
-      "matches": 126,
-      "innings": 3401,
-      "avg": 0.685,
+      "matches": 127,
+      "innings": 3419,
+      "avg": 0.689,
       "best_avg": 1.389,
       "hr": 9,
-      "p1": 1710,
-      "p2": 313,
-      "bank": 26.8,
+      "p1": 1731,
+      "p2": 315,
+      "bank": 26.7,
       "long": 1.6,
-      "success": 37.6
+      "success": 37.7
     },
     "tours": [
       {
@@ -24119,18 +24271,22 @@
     "birth": "2001-09-12",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022039.jpg#1",
     "stats": {
-      "matches": 69,
-      "innings": 1771,
-      "avg": 0.614,
+      "matches": 70,
+      "innings": 1793,
+      "avg": 0.617,
       "best_avg": 1.25,
       "hr": 8,
-      "p1": 799,
-      "p2": 144,
-      "bank": 26.5,
+      "p1": 811,
+      "p2": 148,
+      "bank": 26.7,
       "long": 1.5,
-      "success": 34.8
+      "success": 34.9
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -24297,18 +24453,22 @@
     "birth": "2004-07-19",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022034_S_20260704181442.jpg#1",
     "stats": {
-      "matches": 93,
-      "innings": 2900,
+      "matches": 95,
+      "innings": 2952,
       "avg": 0.717,
       "best_avg": 2.083,
       "hr": 10,
-      "p1": 1637,
-      "p2": 223,
-      "bank": 21.4,
+      "p1": 1670,
+      "p2": 226,
+      "bank": 21.3,
       "long": 1.5,
-      "success": 39.5
+      "success": 39.6
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "9위"
@@ -24863,14 +25023,14 @@
     "birth": "1983-07-30",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017327_S_20250615172148.jpg#1",
     "stats": {
-      "matches": 98,
-      "innings": 2646,
-      "avg": 0.598,
+      "matches": 99,
+      "innings": 2668,
+      "avg": 0.6,
       "best_avg": 1.563,
       "hr": 9,
-      "p1": 1147,
-      "p2": 218,
-      "bank": 27.5,
+      "p1": 1157,
+      "p2": 222,
+      "bank": 27.7,
       "long": 0.9,
       "success": 34.1
     },
@@ -25279,18 +25439,22 @@
     "birth": "2001-10-12",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022046_S_2026103123393.jpg#1",
     "stats": {
-      "matches": 87,
-      "innings": 2402,
-      "avg": 0.678,
+      "matches": 89,
+      "innings": 2452,
+      "avg": 0.681,
       "best_avg": 1.563,
       "hr": 10,
-      "p1": 1216,
-      "p2": 207,
-      "bank": 25.4,
-      "long": 1.8,
-      "success": 37.4
+      "p1": 1244,
+      "p2": 214,
+      "bank": 25.6,
+      "long": 1.7,
+      "success": 37.5
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "17위"
@@ -25465,14 +25629,14 @@
     "birth": "1987-01-18",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017218.jpg#1",
     "stats": {
-      "matches": 101,
-      "innings": 2614,
-      "avg": 0.573,
+      "matches": 102,
+      "innings": 2639,
+      "avg": 0.571,
       "best_avg": 1.389,
       "hr": 8,
-      "p1": 1211,
+      "p1": 1222,
       "p2": 143,
-      "bank": 19.1,
+      "bank": 19.0,
       "long": 0.8,
       "success": 34.1
     },
@@ -26231,18 +26395,22 @@
     "birth": "1991-12-29",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017302.jpg#1",
     "stats": {
-      "matches": 108,
-      "innings": 2964,
+      "matches": 110,
+      "innings": 3017,
       "avg": 0.678,
       "best_avg": 1.786,
       "hr": 9,
-      "p1": 1451,
-      "p2": 280,
+      "p1": 1476,
+      "p2": 285,
       "bank": 27.9,
       "long": 1.4,
       "success": 37.1
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -26469,14 +26637,14 @@
     "birth": "1975-12-01",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017280.jpg#1",
     "stats": {
-      "matches": 135,
-      "innings": 3643,
-      "avg": 0.765,
+      "matches": 136,
+      "innings": 3668,
+      "avg": 0.764,
       "best_avg": 1.833,
       "hr": 10,
-      "p1": 1829,
-      "p2": 479,
-      "bank": 34.4,
+      "p1": 1842,
+      "p2": 481,
+      "bank": 34.3,
       "long": 1.9,
       "success": 38.9
     },
@@ -26727,18 +26895,22 @@
     "birth": "1991-02-16",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017274_S_20260704204830.jpg#1",
     "stats": {
-      "matches": 135,
-      "innings": 3757,
-      "avg": 0.772,
+      "matches": 137,
+      "innings": 3793,
+      "avg": 0.778,
       "best_avg": 2.273,
       "hr": 9,
-      "p1": 2088,
-      "p2": 410,
-      "bank": 28.2,
-      "long": 1.9,
-      "success": 40.4
+      "p1": 2129,
+      "p2": 415,
+      "bank": 28.1,
+      "long": 2.0,
+      "success": 40.6
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "5위"
@@ -26969,18 +27141,22 @@
     "birth": "1997-12-04",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017170_S_20260704195644.jpg#1",
     "stats": {
-      "matches": 165,
-      "innings": 4693,
-      "avg": 0.769,
+      "matches": 167,
+      "innings": 4739,
+      "avg": 0.771,
       "best_avg": 2.273,
       "hr": 9,
-      "p1": 2654,
-      "p2": 480,
-      "bank": 26.6,
+      "p1": 2687,
+      "p2": 485,
+      "bank": 26.5,
       "long": 2.0,
-      "success": 40.4
+      "success": 40.5
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -27243,18 +27419,22 @@
     "birth": "1988-01-01",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017215_S_20261031233830.jpg#1",
     "stats": {
-      "matches": 159,
-      "innings": 4827,
-      "avg": 0.722,
+      "matches": 161,
+      "innings": 4883,
+      "avg": 0.721,
       "best_avg": 1.7,
       "hr": 10,
-      "p1": 2531,
-      "p2": 483,
-      "bank": 27.6,
+      "p1": 2561,
+      "p2": 486,
+      "bank": 27.5,
       "long": 1.9,
       "success": 39
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "9위"
@@ -27517,18 +27697,22 @@
     "birth": "1990-04-01",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017271.jpg#1",
     "stats": {
-      "matches": 114,
-      "innings": 3031,
-      "avg": 0.657,
+      "matches": 115,
+      "innings": 3057,
+      "avg": 0.655,
       "best_avg": 1.25,
       "hr": 9,
-      "p1": 1405,
-      "p2": 295,
+      "p1": 1412,
+      "p2": 297,
       "bank": 29.6,
-      "long": 1.2,
+      "long": 1.1,
       "success": 36.1
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "17위"
@@ -27759,16 +27943,16 @@
     "birth": "1996-02-16",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022051.jpg#1",
     "stats": {
-      "matches": 79,
-      "innings": 2316,
-      "avg": 0.689,
+      "matches": 80,
+      "innings": 2336,
+      "avg": 0.691,
       "best_avg": 1.368,
       "hr": 9,
-      "p1": 1113,
-      "p2": 244,
+      "p1": 1127,
+      "p2": 247,
       "bank": 30.5,
       "long": 1.6,
-      "success": 37.2
+      "success": 37.3
     },
     "tours": [
       {
@@ -27957,18 +28141,22 @@
     "birth": "1979-09-03",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017188_S_20251003150918.jpg#1",
     "stats": {
-      "matches": 134,
-      "innings": 3535,
-      "avg": 0.7,
+      "matches": 136,
+      "innings": 3582,
+      "avg": 0.703,
       "best_avg": 1.611,
       "hr": 9,
-      "p1": 1759,
-      "p2": 360,
+      "p1": 1790,
+      "p2": 365,
       "bank": 29.0,
-      "long": 1.6,
-      "success": 37.7
+      "long": 1.7,
+      "success": 37.8
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -28227,18 +28415,22 @@
     "birth": "1994-10-05",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017210_S_20260704203525.jpg#1",
     "stats": {
-      "matches": 156,
-      "innings": 4295,
-      "avg": 0.819,
+      "matches": 157,
+      "innings": 4316,
+      "avg": 0.82,
       "best_avg": 2.083,
       "hr": 12,
-      "p1": 2543,
-      "p2": 491,
-      "bank": 27.9,
+      "p1": 2557,
+      "p2": 493,
+      "bank": 27.8,
       "long": 1.9,
       "success": 41.9
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "33위"
@@ -28679,13 +28871,13 @@
     "birth": "2001-04-06",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022432_S_20260704181415.jpg#1",
     "stats": {
-      "matches": 110,
-      "innings": 3165,
-      "avg": 0.974,
+      "matches": 111,
+      "innings": 3182,
+      "avg": 0.976,
       "best_avg": 2.2,
       "hr": 11,
-      "p1": 2304,
-      "p2": 391,
+      "p1": 2323,
+      "p2": 394,
       "bank": 25.3,
       "long": 3.7,
       "success": 46.9
@@ -28849,16 +29041,16 @@
     "birth": "1998-05-07",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022016_S_2026070417242.jpg#1",
     "stats": {
-      "matches": 105,
-      "innings": 3091,
-      "avg": 0.82,
+      "matches": 106,
+      "innings": 3117,
+      "avg": 0.821,
       "best_avg": 2.273,
       "hr": 9,
-      "p1": 1759,
-      "p2": 390,
-      "bank": 30.7,
+      "p1": 1782,
+      "p2": 391,
+      "bank": 30.5,
       "long": 2.4,
-      "success": 41.6
+      "success": 41.7
     },
     "tours": [
       {
@@ -29047,16 +29239,16 @@
     "birth": "1999-11-01",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0022011_S_20260704211436.jpg#1",
     "stats": {
-      "matches": 117,
-      "innings": 3275,
-      "avg": 0.892,
+      "matches": 118,
+      "innings": 3296,
+      "avg": 0.894,
       "best_avg": 2.75,
       "hr": 11,
-      "p1": 2115,
-      "p2": 406,
-      "bank": 27.7,
-      "long": 2.5,
-      "success": 44.2
+      "p1": 2132,
+      "p2": 410,
+      "bank": 27.8,
+      "long": 2.6,
+      "success": 44.3
     },
     "tours": [
       {
@@ -29233,16 +29425,16 @@
     "birth": "1992-01-17",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0017165_S_20260704193625.jpg#1",
     "stats": {
-      "matches": 197,
-      "innings": 5615,
-      "avg": 0.863,
+      "matches": 198,
+      "innings": 5632,
+      "avg": 0.865,
       "best_avg": 2.118,
       "hr": 10,
-      "p1": 3546,
-      "p2": 654,
-      "bank": 27.0,
+      "p1": 3569,
+      "p2": 655,
+      "bank": 26.9,
       "long": 2.6,
-      "success": 43.5
+      "success": 43.6
     },
     "tours": [
       {
@@ -66015,18 +66207,22 @@
     "birth": "2001-05-31",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0024075_S_2026051922084.jpg#1",
     "stats": {
-      "matches": 24,
-      "innings": 654,
+      "matches": 25,
+      "innings": 679,
       "avg": 0.486,
       "best_avg": 0.846,
       "hr": 5,
-      "p1": 222,
-      "p2": 48,
-      "bank": 30.2,
+      "p1": 232,
+      "p2": 49,
+      "bank": 29.7,
       "long": 0.3,
-      "success": 29.2
+      "success": 29.3
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -66101,16 +66297,16 @@
     "birth": "1997-09-09",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0023198_S_20261123203751.jpg#1",
     "stats": {
-      "matches": 24,
-      "innings": 610,
-      "avg": 0.556,
+      "matches": 25,
+      "innings": 633,
+      "avg": 0.545,
       "best_avg": 0.893,
       "hr": 5,
-      "p1": 230,
-      "p2": 55,
+      "p1": 234,
+      "p2": 56,
       "bank": 32.4,
-      "long": 0.7,
-      "success": 31.8
+      "long": 0.6,
+      "success": 31.4
     },
     "tours": [
       {
@@ -66281,16 +66477,16 @@
     "birth": "2004-10-20",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0025068_S_20260704203539.jpg#1",
     "stats": {
-      "matches": 11,
-      "innings": 278,
-      "avg": 0.741,
-      "best_avg": 1.042,
-      "hr": 6,
-      "p1": 160,
-      "p2": 23,
-      "bank": 22.3,
-      "long": 1.4,
-      "success": 39.7
+      "matches": 13,
+      "innings": 321,
+      "avg": 0.769,
+      "best_avg": 1.143,
+      "hr": 7,
+      "p1": 191,
+      "p2": 28,
+      "bank": 22.7,
+      "long": 2.2,
+      "success": 40.6
     },
     "tours": [
       {
@@ -66335,15 +66531,15 @@
     "birth": "1999-06-13",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0024051_S_20260516172358.jpg#1",
     "stats": {
-      "matches": 45,
-      "innings": 1283,
-      "avg": 0.777,
+      "matches": 46,
+      "innings": 1306,
+      "avg": 0.775,
       "best_avg": 3.571,
       "hr": 11,
-      "p1": 765,
+      "p1": 780,
       "p2": 116,
-      "bank": 23.3,
-      "long": 2.2,
+      "bank": 22.9,
+      "long": 2.1,
       "success": 41
     },
     "tours": [
@@ -66433,18 +66629,22 @@
     "birth": "1978-01-04",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0024072_S_2025091216069.jpg#1",
     "stats": {
-      "matches": 24,
-      "innings": 655,
-      "avg": 0.548,
+      "matches": 25,
+      "innings": 674,
+      "avg": 0.546,
       "best_avg": 1.429,
       "hr": 6,
-      "p1": 247,
-      "p2": 56,
-      "bank": 31.2,
+      "p1": 252,
+      "p2": 58,
+      "bank": 31.5,
       "long": 1.2,
-      "success": 31.7
+      "success": 31.5
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "65위"
@@ -66605,16 +66805,16 @@
     "birth": "1988-08-07",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020026_S_20250912161524.jpg#1",
     "stats": {
-      "matches": 46,
-      "innings": 1204,
-      "avg": 0.564,
+      "matches": 47,
+      "innings": 1230,
+      "avg": 0.572,
       "best_avg": 1.042,
       "hr": 6,
-      "p1": 473,
-      "p2": 103,
-      "bank": 30.3,
+      "p1": 491,
+      "p2": 106,
+      "bank": 30.2,
       "long": 1.0,
-      "success": 32.4
+      "success": 32.7
     },
     "tours": [
       {
@@ -66801,18 +67001,22 @@
     "birth": "2004-06-26",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0024073_S_20261031234042.jpg#1",
     "stats": {
-      "matches": 62,
-      "innings": 1748,
-      "avg": 0.994,
+      "matches": 64,
+      "innings": 1793,
+      "avg": 0.997,
       "best_avg": 1.947,
       "hr": 11,
-      "p1": 1367,
-      "p2": 187,
-      "bank": 21.5,
+      "p1": 1393,
+      "p2": 199,
+      "bank": 22.2,
       "long": 3.2,
-      "success": 48.1
+      "success": 48
     },
     "tours": [
+      {
+        "name": "하림 The미식 장인라면 LPBA 챔피언십 2026",
+        "result": "진행중"
+      },
       {
         "name": "휴온스 LPBA 챔피언십",
         "result": "9위"
@@ -72533,16 +72737,16 @@
     "birth": "2009-10-18",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0025058_S_2026112320314.jpg#1",
     "stats": {
-      "matches": 7,
-      "innings": 212,
-      "avg": 0.439,
+      "matches": 8,
+      "innings": 242,
+      "avg": 0.442,
       "best_avg": 0.692,
       "hr": 4,
-      "p1": 57,
-      "p2": 18,
-      "bank": 38.7,
+      "p1": 65,
+      "p2": 21,
+      "bank": 39.3,
       "long": 0.0,
-      "success": 26.1
+      "success": 26.2
     },
     "tours": [
       {
@@ -72785,16 +72989,16 @@
     "birth": "2005-05-14",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0025057_S_20261123202959.jpg#1",
     "stats": {
-      "matches": 9,
-      "innings": 252,
-      "avg": 0.552,
+      "matches": 10,
+      "innings": 273,
+      "avg": 0.538,
       "best_avg": 0.87,
       "hr": 4,
-      "p1": 83,
+      "p1": 91,
       "p2": 28,
-      "bank": 40.3,
+      "bank": 38.1,
       "long": 0.0,
-      "success": 30.6
+      "success": 30.4
     },
     "tours": [
       {
@@ -72839,16 +73043,16 @@
     "birth": "2007-03-11",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0024076_S_2026112320299.jpg#1",
     "stats": {
-      "matches": 22,
-      "innings": 579,
-      "avg": 0.561,
+      "matches": 24,
+      "innings": 622,
+      "avg": 0.571,
       "best_avg": 1.087,
       "hr": 8,
-      "p1": 239,
-      "p2": 43,
-      "bank": 26.5,
+      "p1": 255,
+      "p2": 50,
+      "bank": 28.2,
       "long": 1.0,
-      "success": 32.8
+      "success": 32.9
     },
     "tours": [
       {
@@ -73471,16 +73675,16 @@
     "birth": "1996-10-04",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020071_S_2026112320371.jpg#1",
     "stats": {
-      "matches": 16,
-      "innings": 382,
-      "avg": 0.545,
+      "matches": 17,
+      "innings": 409,
+      "avg": 0.535,
       "best_avg": 0.875,
       "hr": 9,
-      "p1": 146,
-      "p2": 31,
-      "bank": 29.8,
-      "long": 1.3,
-      "success": 31.7
+      "p1": 155,
+      "p2": 32,
+      "bank": 29.2,
+      "long": 1.2,
+      "success": 31.4
     },
     "tours": [
       {
@@ -73549,16 +73753,16 @@
     "birth": "1977-05-02",
     "photo": "https://xpbao.billiboard.co.kr/upload/players/LPBA/small/M0020044_S_20261123202941.jpg#1",
     "stats": {
-      "matches": 20,
-      "innings": 608,
-      "avg": 0.388,
-      "best_avg": 0.679,
+      "matches": 21,
+      "innings": 617,
+      "avg": 0.399,
+      "best_avg": 1.111,
       "hr": 5,
-      "p1": 148,
-      "p2": 44,
-      "bank": 37.3,
+      "p1": 150,
+      "p2": 48,
+      "bank": 39.0,
       "long": 0.2,
-      "success": 24
+      "success": 24.3
     },
     "tours": [
       {
