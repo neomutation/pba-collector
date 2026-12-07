@@ -568,5 +568,15 @@
     "PBA_NAME": "정해창",
     "SEASON": "2026-2027",
     "PBA_DES2": "2.647"
+  },
+  {
+    "LPBA_NAME": "김보미",
+    "LPBA_DES2": "1.923",
+    "PBA_DESCRIPTION": "128강",
+    "RALLY_NAME": "휴온스 PBA-LPBA 챔피언십",
+    "LPBA_DESCRIPTION": "64강",
+    "PBA_NAME": "에디 레펀스",
+    "SEASON": "2026-2027",
+    "PBA_DES2": "3.214"
   }
 ]
