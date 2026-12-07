@@ -9,7 +9,7 @@ on:
   #  (봇이 GITHUB_TOKEN 으로 올리는 자료 커밋은 원래 다시 실행을 부르지 않아 되풀이되지 않음)
   push:
     branches: [main]
-    paths: ['app/**', 'static_export.rb', 'server.rb', 'data/official.json', 'data/prizes.json']
+    paths: ['app/**', 'static_export.rb', 'server.rb', 'data/official.json', 'data/prizes.json', 'data/matches/**']
 permissions:
   contents: write
   pages: write

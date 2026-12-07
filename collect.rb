@@ -135,9 +135,14 @@ tours = tours.select { |t| opts[:tours].include?(t[:code]) } if opts[:tours]
 log "tours: #{tours.size}"
 tours.each do |t|
   out = File.join(DATA, 'matches', "#{t[:code]}.json")
-  # 끝난 투어는 건너뛰되, 저장 파일이 투어가 끝난 날 이전에 만들어졌으면(진행 중일 때 받은 것 → 결승 등 마지막 경기가 빠짐) 한 번 더 받는다
-  ended_after = t[:end].to_s =~ /\A\d{4}-\d{2}-\d{2}\z/ ? Time.new(*t[:end].split('-').map(&:to_i)) + 24 * 3600 : nil
-  if t[:status] == '종료' && File.exist?(out) && !opts[:tours] && (!ended_after || File.mtime(out) >= ended_after)
+  # 끝난 투어는 건너뛰되, 진행 중일 때 받은 파일(결승 등 마지막 경기가 빠짐)이면 한 번 더 받는다.
+  #  파일 수정 시각은 GitHub 에서 매번 '방금'(새로 받은 저장소)이라 못 믿음 → 내용으로 판단: 결승(round_code '2')이 있으면 다 받은 것
+  #  (끝난 날 경기 유무로는 안 됨: 준결승 · 결승이 같은 날. 2026-12-07 휴온스 273 · 274 결승이 휴대폰 사이트에서 빠졌던 원인)
+  complete = lambda do
+    ms = JSON.parse(File.read(out)) rescue []
+    ms.any? { |m| m['round_code'].to_s == '2' }
+  end
+  if t[:status] == '종료' && File.exist?(out) && !opts[:tours] && complete.call
     log "skip #{t[:code]} #{t[:name]} (already collected)"
     next
   end
