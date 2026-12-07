@@ -15,7 +15,8 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pba-update
+  # 맥이 올린 즉시 배포(push)는 예약 실행(자료 모으기 30~40분)을 기다리지 않게 따로 줄 세운다
+  group: pba-update-${{ github.event_name == 'push' && 'push' || 'collect' }}
   cancel-in-progress: false
 jobs:
   update:
@@ -36,13 +37,23 @@ jobs:
       - name: 루비 라이브러리
         run: gem install --no-document nokogiri -v '~> 1.15.0' && gem install --no-document sqlite3 -v '~> 1.6.0' && gem install --no-document webrick
       - name: 새 경기 결과 모으기
+        if: github.event_name != 'push'
         run: bash ci_update.sh
+      # 맥이 올린 즉시 배포: 자료는 모으지 않고 저장소 자료로 DB 만 만든다 (몇 분)
+      - name: 저장소 자료로 DB 만들기
+        if: github.event_name == 'push'
+        run: |
+          ruby -Eutf-8 build_db.rb
+          ruby -Eutf-8 model/build_predict.rb || true
+          ruby -Eutf-8 build_team_db.rb || true
       - name: 모은 원본 자료 저장 (다음 실행이 이어서 쓰도록)
+        if: github.event_name != 'push'
         run: |
           git config user.name "pba-bot"
           git config user.email "pba-bot@users.noreply.github.com"
           git add data
-          git diff --cached --quiet || { git commit -q -m "자료 업데이트 $(date '+%Y-%m-%d %H:%M')" && git push -q; }
+          # 그 사이 맥이 자료를 올렸으면 받아 합친 뒤 올린다 (예전엔 push 가 거절돼 배포까지 멈춤)
+          git diff --cached --quiet || { git commit -q -m "자료 업데이트 $(date '+%Y-%m-%d %H:%M')" && { git push -q || { git pull -q --rebase && git push -q; }; }; }
       - name: 휴대폰용 사이트 만들기
         run: |
           PORT=4567 ruby -Eutf-8 server.rb > /tmp/server.log 2>&1 &
