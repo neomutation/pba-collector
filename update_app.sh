@@ -38,6 +38,9 @@ else
   ruby -Eutf-8 topranking.rb >> data/collect_app.log 2>&1 || { log "톱랭킹 정보 실패 (계속 진행)"; ok=0; }
   ruby -Eutf-8 golden.rb >> data/collect_app.log 2>&1 || { log "골든큐 수상 정보 실패 (계속 진행)"; ok=0; }
   (( ok )) && echo $MSIG > data/.profiles.sig
+  # 휴대폰 사이트용: 공식 시즌 순위 · 기록을 받아 상금 표 등과 함께 GitHub 에 올린다 (GitHub 서버는 pbatour 가 막힘)
+  ruby -Eutf-8 official.rb >> data/collect_app.log 2>&1 || log "공식 순위 · 기록 실패 (계속 진행)"
+  ./push_data.sh || log "휴대폰 사이트 자료 올리기 실패 (data/push_data.log)"
 fi
 source lib/buildsig.sh
 SIG=$(pba_sig)

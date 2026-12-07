@@ -37,6 +37,9 @@ Dir[File.join(ROOT, 'app', '*')].each { |f| File.directory?(f) ? FileUtils.cp_r(
 idx = File.join(OUT, 'index.html')
 File.write(idx, File.read(idx, encoding: 'utf-8').sub('<head>', "<head>\n<script>window.PBA_STATIC = true;</script>"))
 File.write(File.join(OUT, '.nojekyll'), '')
+# 공식 시즌 순위 · 기록 (맥이 official.rb 로 받아 올린 것 — GitHub 에선 pbatour 가 막힘)
+off = File.join(ROOT, 'data', 'official.json')
+FileUtils.cp(off, File.join(OUT, 'data', 'official.json')) if File.exist?(off)
 
 # 선수 검색 목록: 서버 검색과 같은 모양 (경기 수 많은 순)
 db = SQLite3::Database.new(File.join(ROOT, 'data', 'pba.db'))

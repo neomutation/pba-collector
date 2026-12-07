@@ -3,6 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// 휴대폰 사이트 캐스터(?caster)는 사람별 열쇠 링크(?caster&k=…)로만 연다 — 퍼진 링크의 k 로 누구 것인지 안다.
+// 한 번 연 기기는 열쇠를 기억하고, 주소에도 k 를 다시 붙여 둔다(주소를 복사해 넘겨도 열쇠가 따라감). 맥 앱(서버 모드)은 상관없음.
+(function () {
+  const q = new URLSearchParams(location.search);
+  if (!window.PBA_STATIC || !q.has('caster')) return;
+  const CK = { '27slw0bbcgv': 1, '1nh0ji6u6fl': 2, '1xajzxzki58': 3, 'fyt0eqc09u': 4, 'f1anzi5x4l': 5, 'qp3kk5w3y8': 6 };   // 열쇠 확인값 → 링크 번호(6 = 본인)
+  const h = s => { let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  const ok = k => !!k && !!CK[h('pba:' + k)];
+  let k = q.get('k'), saved = null;
+  try { saved = localStorage.getItem('pba_ck'); } catch (e) {}
+  if (!ok(k)) k = ok(saved) ? saved : null;
+  if (k) {
+    try { localStorage.setItem('pba_ck', k); } catch (e) {}
+    if (q.get('k') !== k) { q.delete('k'); history.replaceState(null, '', '?' + (q.toString() + '&k=' + k).replace(/^&/, '').replace(/=(?=&|$)/g, '') + location.hash); }
+    return;
+  }
+  document.documentElement.classList.add('cklock');
+  document.addEventListener('DOMContentLoaded', () => {
+    const d = document.createElement('div'); d.id = 'ckLock';
+    d.innerHTML = '<b>접근할 수 없는 링크예요</b><span>받은 링크를 그대로 열어 주세요.</span>';
+    document.body.appendChild(d);
+  });
+})();
+</script>
+<style>
+html.cklock body > *:not(#ckLock) { display: none !important; }
+#ckLock { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 16px; text-align: center; }
+#ckLock b { font-size: 17px; } #ckLock span { color: var(--sub); }
+</style>
 <title>PBA 선수 비교</title>
 <style>
 :root {
@@ -1059,7 +1093,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const STATIC = !!window.PBA_STATIC;
 const api = p => STATIC ? staticApi(p) : fetch(p).then(r => r.json());
 const sjson = u => fetch(u, { cache: u.includes('meta') ? 'no-store' : 'default' }).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-let staticPlayers = null;
+let staticPlayers = null, staticOfficial = null;
 // 이름 검색: 글자 또는 초성이 이어서 맞으면 찾음 (ㅈㄱㅎ, 조ㄱㅎ, 건휘 모두) — board.js · server.rb 와 같은 규칙
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const choOf = c => { const n = c.charCodeAt(0) - 0xAC00; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : c; };
@@ -1085,7 +1119,11 @@ function staticApi(p) {
     case '/api/team/all': return sjson('data/team_all.json' + stamp());
     case '/api/meta': return sjson('data/meta.json?t=' + Date.now()).then(m => { window.__metaBuilt = m.built; return m; });
     case '/api/h2h': return staticH2H(q.get('a'), q.get('b'));
-    default: return Promise.resolve(null);   // official · live · active · uilog
+    // 공식 시즌 순위 · 기록: GitHub 에선 pbatour 가 막혀 맥이 받아 올린 data/official.json (official.rb) 에서 꺼낸다
+    case '/api/official': return (staticOfficial || (staticOfficial = sjson('data/official.json' + stamp()).catch(() => ({})))).then(all => {
+      const v = all[q.get('id')];
+      return v && v.season === +q.get('season') ? { rank: v.rank, season: v.season_rec, tour: v.tour && v.tour === +q.get('tour') ? v.tour_rec : null } : null; });
+    default: return Promise.resolve(null);   // live · active · uilog
   }
 }
 // 맞대결: 두 선수 파일에서 서로 만난 경기를 찾아 서버와 같은 모양으로 (상대 세트 기록 붙임)

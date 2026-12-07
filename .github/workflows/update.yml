@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
+  # 맥이 앱 수정(밤 올리기)이나 공식 순위 · 상금(push_data.sh)을 올리면 30분을 기다리지 않고 바로 다시 배포
+  #  (봇이 GITHUB_TOKEN 으로 올리는 자료 커밋은 원래 다시 실행을 부르지 않아 되풀이되지 않음)
+  push:
+    branches: [main]
+    paths: ['app/**', 'static_export.rb', 'server.rb', 'data/official.json', 'data/prizes.json']
 permissions:
   contents: write
   pages: write
