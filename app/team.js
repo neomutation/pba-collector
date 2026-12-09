@@ -2101,7 +2101,7 @@
   // 묶음 버튼: 첫 칩 = 버튼(data-flt = 접고 펴는 키, 아래 화살표 아이콘), 나머지 = .xgm.<g> (기록지가 접힌 묶음을 숨긴다)
   const grp = (chips, g, key) => '<div class="xgb">' + chips.filter(Boolean).map((h, i) => i === 0 ? h.replace('<span class="ti xt', `<span data-flt="${key}" class="xgh ti xt`).replace('</small>', ' <span class="dni"></span></small>') : h.replace('<span class="ti xt', `<span class="xgm ${g} ti xt`)).join('') + '</div>';
   //  t = { lab, x }: 같은 줄 끝에 이번 대회(개인투어) · 이번 라운드(팀리그) 값 '대회 45%' (커서를 올리면 승-패)
-  const xtChip = (l, s, a, ny = true, rk = ['', ''], tip = '', t = null) => { const r = x => x && x.n ? pct(x.w / x.n) : '–', d = x => x && x.n ? `${x.w}-${x.n - x.w}` : '–'; return `<span class="ti xt${ny ? ' ny' : ''}"${tip ? ` data-xtt="${esc(tip)}"` : ''}><small>${l}</small><b>${xtVal(r(s), r(a), rk)}${t ? `<em class="xtr" title="이번 ${t.lab} ${d(t.x)}">${t.lab} ${r(t.x)}</em>` : ''}</b><i>${d(s)} / ${d(a)}</i></span>`; };
+  const xtChip = (l, s, a, ny = true, rk = ['', ''], tip = '', t = null) => { const r = x => x && x.n ? pct(x.w / x.n) : '–', d = x => x && x.n ? `${x.w}-${x.n - x.w}` : '–'; return `<span class="ti xt${ny ? ' ny' : ''}"${tip ? ` data-xtt="${esc(tip)}"` : ''}><small>${l}</small><b>${xtVal(r(s), r(a), rk)}${t ? `<em class="xtr" title="이번 ${t.lab} ${d(t.x)}">${t.lab} ${t.cnt ? (t.x && t.x.n ? `${t.x.w}/${t.x.n}` : '–') : r(t.x)}</em>` : ''}</b><i>${d(s)} / ${d(a)}</i></span>`; };
   // 단식이면 그 선수, 복식이면 그 콤비의 같은 종목 세트 기록 (시즌 · 통산): 선공 · 후공 · 초구 · 점수 상황
   //  sheetEnt: 모든 선수 · 콤비를 한 번에 세어 둔다 (순위용). E = 단식 선수 · 복식 콤비, F = 초구를 직접 친 선수(종목별), B = 뱅킹 (선수 · 콤비)
   const entBlank = () => { const z = () => ({ w: 0, n: 0 }); return { st: {}, tr: {}, sq: {}, no: {}, ofbOk: z(), ofbMiss: z(), fst: z(), snd: z(), fbN: 0, fbP: 0, fbM: 0, fbOk: z(), fbMiss: z(), fb3: z(), al3: z(), tie: z(), up: z(), dn: z(), keep: z(), back: z(), cl: z(), f5: { keep: 0, tie: 0, back: 0 } }; };
@@ -2241,16 +2241,16 @@ window.frRow = frRow; window.seqH = seqH;   // 개인 기록지(indsheet.js)도 
       const rows = gs.map(g => `<tr><td>${esc(leagueLabel(g.league))}</td><td>${esc(stageNames(g.league)[g.post_code] || '포스트시즌')}</td><td><span class="${g.win ? 'w' : g.draw ? '' : 'l'}">${g.win ? '승' : g.draw ? '무' : '패'}</span> <small>${g.sw}:${g.sl}</small></td></tr>`).join('');
       return `<div class="rkh0">포스트시즌 맞대결 <small>${esc(teamShort[c0] || c0)} 기준</small></div><table class="rdtip">${rows}</table>`;
     },
-    // 기록지 퍼펙트큐 도전 알림: 지금 이닝에서 퍼펙트큐가 나오면 몇 호인지 (시즌 · 통산 · 선수 개인 단식/복식, 포스트시즌 포함)
+    // 기록지 퍼펙트큐 도전 알림: 지금 이닝에서 퍼펙트큐가 나오면 몇 호인지 (리그 시즌 · 통산, 선수 본인 시즌 · 통산, 포스트시즌 포함)
     //  퍼펙트큐 = 한 이닝에 세트 점수를 모두 친 세트. K더블 복식은 그 이닝 친 선수 한 명의 기록 (1번 선수 = 홀수 이닝)
     sheetPerfectNo: (names, lg) => {
       if (!D || !names || !names.length) return '';
       const P = sheetTipCache.perf || (sheetTipCache.perf = (() => { const out = []; D.games.forEach(raw => [raw.t1, raw.t2].forEach(side => persp(raw, side).sets.forEach(s => {
         if (!s.runs || !s.gp) return; const k = s.runs.findIndex(r => r >= s.gp); if (k < 0) return;
         const kd = s.players.length === 2 && isKDouble(raw.season, s.kind); out.push({ league: raw.league, single: s.players.length < 2, who: kd ? [s.players[k % 2]] : s.players }); }))); return out; })());
-      const ns = names.map(canonName), single = ns.length < 2, fmt = single ? '단식' : '복식';
-      // 모두 '치면 몇 호': 선수마다 { 시즌 · 단식/복식 }, 리그 { 시즌 · 통산 }. 기록지가 이름 옆 두 묶음으로 그린다
-      return { fmt, per: ns.map(n => ({ n, s: P.filter(x => x.league === lg && x.who.includes(n)).length + 1, f: P.filter(x => x.single === single && x.who.includes(n)).length + 1 })), lg: P.filter(x => x.league === lg).length + 1, all: P.length + 1 };
+      const ns = names.map(canonName);
+      // 모두 '치면 몇 호': 선수마다 { 시즌 · 통산 }, 리그 { 시즌 · 통산 }. 기록지가 이름 옆 두 묶음으로 그린다
+      return { per: ns.map(n => ({ n, s: P.filter(x => x.league === lg && x.who.includes(n)).length + 1, a: P.filter(x => x.who.includes(n)).length + 1 })), lg: P.filter(x => x.league === lg).length + 1, all: P.length + 1 };
     },
     sheetStateRate: (code, lg, a, b) => {
       if (!D) return null;   // 자료를 받기 전

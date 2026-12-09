@@ -80,7 +80,7 @@ module Model
     m['players'].each_index.map do |i|
       me = m['players'][i]; op = m['players'][1 - i]
       mine = ->(s) { s['players'].find { |p| p['name'] == me['name'] } }
-      srows = sets.map do |s|
+      srows = sets.select { |s| mine.(s) }.map do |s|   # 사이트 자료에 선수가 빠진 세트는 건너뜀
         p = mine.(s); r = s['record']
         fb = nil; first = false; perfect = nil; my_runs = nil
         if r && r['first']

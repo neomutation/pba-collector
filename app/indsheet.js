@@ -9,7 +9,7 @@
   // 세트 결과 순서별 다음 세트 기록: 에버 · 세트 승률 · 초구 성공률
   const addX = (m, k, s) => { const o = m[k] || (m[k] = { w: 0, n: 0, p: 0, i: 0, fbN: 0, fbH: 0 }); add(o, s.win); o.p += s.pts || 0; o.i += s.inn || 0; if (s.first && s.first_ball != null) { o.fbN++; if (s.first_ball > 0) o.fbH++; } };
   const blank = () => ({ st: {}, tr: {}, sq: {}, gsq: {}, no: {}, gs: {}, gtr: {}, fbSt: {}, game: z(), set: z(), fst: z(), snd: z(), fb: z(), fbN: 0, fbP: 0, fbM: 0, fbOk: z(), fbMiss: z(), fb3: z(),
-    ofbOk: z(), ofbMiss: z(), al3: z(), tie: z(), keep: z(), back: z(), cl: z(), bank: z(), wh: z(), ye: z(), pts: 0, inn: 0, recent: [], tb: tbNew(), sh: 0, sa: 0, tfb: z(), tfbOk: z(), tfbMiss: z(), tofbOk: z(), tofbMiss: z() });
+    ofbOk: z(), ofbMiss: z(), al3: z(), tie: z(), keep: z(), back: z(), cl: z(), bank: z(), wh: z(), ye: z(), pts: 0, inn: 0, recent: [], tb: tbNew(), tbSq: {}, sh: 0, sa: 0, tfb: z(), tfbOk: z(), tfbMiss: z(), tofbOk: z(), tofbMiss: z() });
   const FB_KEYS = new Set(['fb', 'avg', 'multi', 'fbOk', 'fbMiss', 'fb3', 'ofbOk', 'ofbMiss', 'al3']), FB_MIN = [5, 20];
   const rt = x => x && x.n ? x.w / x.n : null, cn = x => x ? x.n : 0;
   const rankIn = (pool, me, sc, val, cnt, mins = [3, 5]) => { const mv = me ? val(me[sc]) : null; if (mv == null) return ''; const min = sc === 's' ? mins[0] : mins[1]; return `${1 + pool.filter(x => x !== me && cnt(x[sc]) >= min && val(x[sc]) != null && val(x[sc]) > mv).length}위`; };
@@ -39,6 +39,8 @@
         xs.forEach(x => { if (t0.first && t0.first_ball != null) { const r = t0.first_ball; add(x.tfb, r > 0); add(r > 0 ? x.tfbOk : x.tfbMiss, t0.win);
           x.fbN++; x.fbP += r; if (r >= 2) x.fbM++; add(x.fb, r > 0); if (x === e.a && g.tour === curTour) add(e.tourFb, r > 0); }
           if (!t0.first && ofb != null) add(ofb > 0 ? x.tofbOk : x.tofbMiss, t0.win); }); }
+      // 승부치기 직전 세트 결과 순서('승패승패')별 승부치기 승패 (기록지 흐름 줄)
+      if (g.tiebreak) { const q = g.sets.map(s => s.win ? '승' : '패').join(''); xs.forEach(x => addK(x.tbSq, q, g.tiebreak.win)); }
       if (g.tiebreak) { xs.forEach(x => tbAdd(x.tb, g)); const t = g.tiebreak; if (t.first) { add(lg.fst, t.win); if (t.first_ball != null) addK(lg.after, Math.min(t.first_ball, 5), !t.win); } }
       let a = 0, b = 0, prev = null, sq = '';   // sq = 앞 세트 결과 순서 ('패승' = 1세트 패 · 2세트 승)
       const setG = !g.single, old = wcOld(g);   // setG = 세트 항목에 넣는 경기 (합 보기의 단판은 빼고)
@@ -60,7 +62,11 @@
         });
       });
     });
-    return { type, cur, E, byName, pool: Object.values(E), lg };
+    // 퍼펙트큐(한 이닝에 세트 점수를 모두 친 세트): 종목 전체 · 선수별 { 시즌 s, 통산 a } (보기(합 · 세 · 단)와 상관없이 전체 경기)
+    const pf = { s: 0, a: 0, by: {}, nm: {} };
+    all.forEach(g => { pf.nm[g.player_name] = g.player; g.sets.forEach(s => { if (s.perfect !== 'made') return;
+      const o = pf.by[g.player] || (pf.by[g.player] = { s: 0, a: 0 }); pf.a++; o.a++; if (g.season === cur) { pf.s++; o.s++; } }); });
+    return { type, cur, E, byName, pool: Object.values(E), lg, pf };
   }
   // 불러오기: 다 받으면 then (기록지가 다시 그린다)
   //  집계는 종목 · 보기(합 · 세 · 단)마다 따로 (kind = 기록지가 setKind 로 정한 보기)
@@ -68,6 +74,9 @@
   const get = type => C[type + '|' + kind] || null;
   const setKind = k => { kind = k === 'set' || k === 'single' ? k : 'sum'; };
   const who = (D, name) => { const id = D && D.byName[name]; return id ? D.E[id] : null; };
+  // 기록지 퍼펙트큐 도전 알림: 지금 이닝에서 치면 몇 호인지 (팀리그 TeamApp.sheetPerfectNo 와 같은 모양) — 선수 { 시즌 · 통산 }, 종목 전체 { 시즌 · 통산 }
+  const perfectNo = (name, type) => { const D = get(type); if (!D || !name) return ''; const id = D.byName[name] || D.pf.nm[name], me = id && D.pf.by[id] || { s: 0, a: 0 };
+    return { per: [{ n: name, s: me.s + 1, a: me.a + 1 }], lg: D.pf.s + 1, all: D.pf.a + 1 }; };
 
   // ── 선수 칸 브리핑 (팀 칩 자리): 경기 승-패 · 세트 승률 · 에버 · 흰공 · 노란공 · 뱅킹 승률 (이번 시즌 값(순위), 말풍선 = 시즌 · 통산 값과 순위) ──
   const avgOf = x => x.inn ? x.pts / x.inn : null;
@@ -138,7 +147,7 @@
     const pk = seq && seq.length > 1 ? `${T}|${seq}` : '';
     const fbX = x => x && x.fbN ? { w: x.fbH, n: x.fbN } : null;
     const pathChip = pk ? U.xtChip(seqH(seq), fbX(me.s.sq[pk]), fbX(me.a.sq[pk]), ny, rk2(D, me, x => rt(fbX(x.sq[pk])), x => x.sq[pk] ? x.sq[pk].fbN : 0)).replace('<span class="ti xt', '<span class="ti xt fbp') : '';
-    const fbChip = U.xtChip('초구 성공률', me.s.fb, me.a.fb, ny, rk2(D, me, x => rt(x.fb), x => cn(x.fb), FB_MIN), '', { lab: '대회', x: me.tourFb });
+    const fbChip = U.xtChip('초구 성공률', me.s.fb, me.a.fb, ny, rk2(D, me, x => rt(x.fb), x => cn(x.fb), FB_MIN), '', { lab: '대회', x: me.tourFb, cnt: true });   // 이번 대회는 성공/시도 횟수
     return U.grp([fbChip, scChip, pathChip,
       `<span class="ti xt${ny ? ' ny' : ''}"><small>초구 에버</small><b>${U.xtVal(avgV(me.s), avgV(me.a), avgR)}</b><i>${me.s.fbN} / ${me.a.fbN}회</i></span>`,
       U.xtChip('초구 다득률', multi(me.s), multi(me.a), ny, rk2(D, me, x => rt(multi(x)), x => x.fbN, FB_MIN))], 'gfb', 'gfb' + p)
@@ -187,9 +196,10 @@
     const av = (a, b) => b ? (a / b).toFixed(2) : '–', mx = x => x ? `${x.v}점` : '–';
     const sr = (o, x) => { if (!o.att) return '–'; const v = o.hits / o.att, own = x.sa ? x.sh / x.sa : null; return `${pct(v)}${own != null ? `<em>(${v >= own ? '+' : ''}${((v - own) * 100).toFixed(1)})</em>` : ''}`; };
     const c2 = (l, k) => U.xtChip(l, me.s[k], me.a[k], true, rk2(D, me, x => rt(x[k]), x => cn(x[k])));   // 승치 초구 · 상대 초구 (선수 기록 바로 아래 칸)
-    const ch = [c('승부치기 승률')];
-    if (role !== 'second') ch.push(c('승치 선공 승률', 'fst'), c2('승치 초구 성공률', 'tfb'), c2('승치 초성 승률', 'tfbOk'), c2('승치 초실 승률', 'tfbMiss'));
-    if (role !== 'first') ch.push(c('승치 후공 승률', 'snd'), c2('상대 초성 승률', 'tofbOk'), c2('상대 초실 승률', 'tofbMiss'));
+    //  승부치기 승률 · 선공 · 후공 승률은 이름 아랫줄(tbFlow · tbState)에 있어 여기선 뺀다
+    const ch = [];
+    if (role !== 'second') ch.push(c2('승치 초구 성공률', 'tfb'), c2('승치 초성 승률', 'tfbOk'), c2('승치 초실 승률', 'tfbMiss'));
+    if (role !== 'first') ch.push(c2('상대 초성 승률', 'tofbOk'), c2('상대 초실 승률', 'tofbMiss'));
     if (role === 'first') ch.push(num('승치 초구 평균', av(S2.fbP, S2.fbN), av(A.fbP, A.fbN), `최다 ${mx(S2.maxFb)} / ${mx(A.maxFb)}`));
     if (role === 'second') ch.push(num('후공 이닝 최다', mx(S2.maxSnd), mx(A.maxSnd)));
     if (role === 'second' && oppFb != null) { const k = Math.min(oppFb, 5), x = D.lg.after[k];
@@ -199,5 +209,26 @@
     const lab = role === 'first' ? '선공' : role === 'second' ? '후공' : '';
     return U.xtHead(`승부치기${lab ? ' ' + lab : ''} ${esc(me.name)} <small>${S2.n} / ${A.n}회 · 리그 통산 선공 승률 ${D.lg.fst.n ? pct(D.lg.fst.w / D.lg.fst.n) : '–'}</small>`) + ch.join('');
   }
-  window.IndSheet = { setKind, load, get, brief, flow, state, bankInfo, firstInfo, secondInfo, timing, tbInfo };
+  // ── 승부치기 이름 아랫줄 1 (flow 자리): 승부치기 승률(버튼, 펴면 앞 세트 결과 순서 '승패승패'로 간 승부치기 승률) ──
+  function tbFlow(name, type, seq, btn, open) {
+    const D = get(type), me = who(D, name); if (!me) return '';
+    const r = x => x && x.n ? `${Math.round(x.w / x.n * 100)}%` : '–', d = x => x && x.n ? `${x.w}-${x.n - x.w}` : '';
+    const line = (l, f, cls = '', lab = '') => { const s = f(me.s), A = f(me.a), rk = rk2(D, me, x => rt(f(x)), x => cn(f(x)));
+      return `<span class="tfl${cls}">${lab || `<small>${l}</small>`}<b>${r(s)}${rk[0] ? `<small class="rkn">(${rk[0]})</small>` : ''}</b><small>${d(s)}</small><em>(${r(A)}${rk[1] ? `<small class="rkn">(${rk[1]})</small>` : ''}</em><small>${d(A)}<em class="frp">)</em></small></span>`; };
+    const head = btn && seq ? `<small class="flb${open ? ' on' : ''}" data-flt="${btn}">승부치기 승률 <span class="dni"></span></small>` : '';
+    return `<div class="tflw${open ? ' open' : ''}">` + line('승부치기 승률', x => x.tb, '', head) + (seq ? line(seqH(seq), x => x.tbSq[seq], ' tfx now') : '') + '</div>';
+  }
+  // ── 승부치기 이름 아랫줄 2 (state 자리): 승치 선공 · 후공 승률 (선공을 정하면 내 쪽만) ──
+  function tbState(name, type, role, ny) {
+    const D = get(type), me = who(D, name); if (!me) return '';
+    const row = (l, k) => frRow(l, me.s.tb[k], me.a.tb[k], rk2(D, me, x => rt(x.tb[k]), x => cn(x.tb[k])), ny);
+    return '<div class="frg">' + (role !== 'second' ? row('승치 선공 승률', 'fst') : '') + (role !== 'first' ? row('승치 후공 승률', 'snd') : '') + '</div>';
+  }
+  // ── 실시간 승부치기 승률: 선공이 이길 확률 (리그 통산). fb = 이번 차례 선공 이닝 득점(끝났으면) → 그 뒤 후공 승률의 반대, 아직이면 선공 승률 ──
+  function tbProb(type, fb) {
+    const D = get(type); if (!D) return null;
+    if (fb == null) return D.lg.fst.n ? D.lg.fst.w / D.lg.fst.n : null;
+    const x = D.lg.after[Math.min(fb, 5)]; return x && x.n ? 1 - x.w / x.n : null;
+  }
+  window.IndSheet = { setKind, load, get, brief, flow, state, bankInfo, firstInfo, secondInfo, timing, tbInfo, tbFlow, tbState, tbProb, perfectNo };
 })();

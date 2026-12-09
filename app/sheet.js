@@ -22,6 +22,7 @@
   const pc = v => v == null || isNaN(v) ? '–' : (v * 100).toFixed(1).replace(/\.0$/, '') + '%';
   const f3 = v => v == null || isNaN(v) ? '–' : v.toFixed(3);
   const rt = (a, b) => b ? a / b : null;
+  const TB_TIP = '리그 통산 승부치기 기록으로 계산합니다. 선공 이닝 전에는 선공 승률, 선공 이닝이 끝나면 그 득점(5점 이상은 한데 묶음) 뒤 후공 승률입니다. 동점으로 다음 차례가 되면 다시 선공 승률부터.';
 
   // ── 상태 (이 맥에 저장) ── turn = 한 선수의 한 이닝 { e: 공격 기호들, closed: false 진행 중 | 'miss' 마지막 공격 실패 | 'end' 세트를 끝낸 이닝(전부 성공) }
   //  세트의 이닝 순서는 선공(first)부터 번갈아: turns[i] 의 선수 = (first + i) % 2, 이닝 번호 = i/2 + 1
@@ -111,7 +112,8 @@
     if (set.tb) { const s2 = setScore(set); if ((set.turns.length - 1) % 2 === 1 && s2[0] !== s2[1]) set.winner = s2[0] > s2[1] ? 0 : 1; return; }
     if (setScore(set)[p] < targetOf(si)) return;
     set.winner = p;
-    if (!matchOver()) { S.sets.push(blankSet(1 - set.first)); S.open = { ['s' + (S.sets.length - 1)]: true }; }
+    if (!matchOver()) { const nx = blankSet(1 - set.first), w = setsWon(); if (S.tbMode && S.type !== '팀리그' && w[0] === S.toWin - 1 && w[1] === S.toWin - 1) { nx.tb = true; nx.first = null; nx.fc = false; }
+      S.sets.push(nx); S.open = { ['s' + (S.sets.length - 1)]: true }; }
   }
   // 진행 중 이닝의 마지막 공격이 들어가면 세트가 끝나는지
   function canFinish() {
@@ -142,7 +144,7 @@
   function back() {
     if (sel) { const t = S.sets[sel.set].turns[sel.turn]; t.e.pop(); save(); render(); return; }
     let set = liveSet();
-    if (set.tb && !set.turns.length) { if (set.fc) { set.fc = false; set.first = null; } else { delete set.tb; const pv = S.sets[S.sets.length - 2]; set.first = pv ? 1 - pv.first : 0; } save(); render(); return; }   // 승치 선공 → 승부치기 돌입 순으로 되돌림
+    if (set.tb && !set.turns.length && (set.fc || !S.tbMode)) { if (set.fc) { set.fc = false; set.first = null; } else { delete set.tb; const pv = S.sets[S.sets.length - 2]; set.first = pv ? 1 - pv.first : 0; } save(); render(); return; }   // 승치 선공 → 승부치기 돌입 순으로 되돌림
     if (!set.turns.length && S.sets.length > 1) { S.sets.pop(); set = liveSet(); S.open = { ['s' + (S.sets.length - 1)]: true }; }
     const t = set.turns[set.turns.length - 1];
     // 경기 시작 · 선공 입력도 지우기로 되돌린다
@@ -349,21 +351,23 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
   const indH2HLine = si => { const h = indH2H(si); if (h === undefined) return '<div class="ih2h">개인투어 맞대결 불러오는 중…</div>'; if (!h) return '';
     if (!h.games) return `<div class="ih2h">개인투어 맞대결 <b>${esc(h.a)}</b> vs <b>${esc(h.b)}</b> · 첫 맞대결</div>`;
     return `<div class="ih2h">개인투어 맞대결 <b class="${h.w > h.l ? 'w' : ''}">${esc(h.a)} ${h.w}승</b> · <b class="${h.l > h.w ? 'w' : ''}">${h.l}승 ${esc(h.b)}</b> <small>세트 ${h.sw}:${h.sl}${h.last ? ` · 최근 ${esc(String(h.last.date || '').slice(2, 10).replace(/-/g, '.'))} ${esc(h.a)} ${h.last.win ? '승' : '패'}` : ''}</small></div>`; };
-  // 퍼펙트큐 도전 (팀리그 진행 중 세트): 이 팀이 이 세트에 아직 0점이었다가 지금 이닝에서 목표까지 3점 이하만 남으면 몇 호인지 알림 (노란 칩, 세트 기록 표 이름 옆)
+  // 퍼펙트큐 도전 (진행 중 세트, 팀리그 · 개인투어): 이 쪽이 이 세트에 아직 0점이었다가 지금 이닝에서 목표까지 3점 이하만 남으면 몇 호인지 알림 (노란 칩, 세트 기록 표 이름 옆)
   function pfqFor(set, si, p) {
-    if (S.type !== '팀리그' || matchOver() || si !== S.sets.length - 1 || !window.TeamApp) return '';
-    const o = orderOf(si), ps = o && o.p && o.p[p]; if (!ps || !ps.length) return '';
+    const team = S.type === '팀리그';
+    if (matchOver() || si !== S.sets.length - 1 || !(team ? window.TeamApp : window.IndSheet)) return '';
+    const o = team && orderOf(si), ps = team ? o && o.p && o.p[p] : S.names[p] && [S.names[p]]; if (!ps || !ps.length) return '';
     const k = set.turns.length - 1, t = set.turns[k]; if (!t || t.closed || sideOf(set, k) !== p) return '';
     const before = set.turns.reduce((a, x, i) => a + (i < k && sideOf(set, i) === p ? ptsOf(x) : 0), 0), left = targetOf(si) - ptsOf(t);
-    return before === 0 && left > 0 && left <= 3 ? TeamApp.sheetPerfectNo(ps, S.league) : null;
+    return before === 0 && left > 0 && left <= 3 ? (team ? TeamApp.sheetPerfectNo(ps, S.league) : IndSheet.perfectNo(ps[0], S.type)) : null;
   }
-  // 퍼펙트큐 도전 알림 줄: [P 이름 시즌n호 단식n호](노란 테두리) + [시즌 n호 · 통산 n호](테두리만)
+  // 퍼펙트큐 도전 알림 줄: [P 이름 시즌n호 통산n호](노란 테두리, 선수 본인) + [시즌 n호 · 통산 n호](테두리만, 리그 · 종목 전체)
   //  예전엔 세트 기록 표 이름 칸 안에 넣었는데, 복식이면 그 칸만 넓어져 표(이닝 · 점수)가 한쪽으로 쏠렸다 → 표 바로 위 따로 한 줄 (도전하는 쪽으로 붙임)
   function pfqLine(set, si) {
     for (const p of [0, 1]) {
       const q = pfqFor(set, si, p); if (!q) continue;
-      const mine = q.per.length < 2 ? `${esc(q.per[0].n)} <span class="pq1">시즌<b>${q.per[0].s}호</b> ${q.fmt}<b>${q.per[0].f}호</b></span>` : q.per.map(x => `<span class="pq1">${esc(x.n)} 시즌<b>${x.s}호</b> ${q.fmt}<b>${x.f}호</b></span>`).join(' ');
-      const A = `<span class="pfqa" title="이번 이닝에 세트 점수를 모두 치면 퍼펙트큐 (선수 이번 시즌 · ${q.fmt} 몇 호)"><span class="pfp">P</span>${mine}</span>`, B = `<span class="pfqb" title="리그 이번 시즌 · 통산 몇 호">시즌 <b>${q.lg}호</b> · 통산 <b>${q.all}호</b></span>`;
+      const mine = q.per.length < 2 ? `${esc(q.per[0].n)} <span class="pq1">시즌<b>${q.per[0].s}호</b> 통산<b>${q.per[0].a}호</b></span>` : q.per.map(x => `<span class="pq1">${esc(x.n)} 시즌<b>${x.s}호</b> 통산<b>${x.a}호</b></span>`).join(' ');
+      const all = S.type === '팀리그' ? '리그' : S.type;
+      const A = `<span class="pfqa" title="이번 이닝에 세트 점수를 모두 치면 퍼펙트큐 (선수 본인 이번 시즌 · 통산 몇 호)"><span class="pfp">P</span>${mine}</span>`, B = `<span class="pfqb" title="${all} 전체 이번 시즌 · 통산 몇 호">${all} 시즌 <b>${q.lg}호</b> · 통산 <b>${q.all}호</b></span>`;
       return `<div class="pfqline ${p ? 'r' : 'l'}">${p ? A + B : B + A}</div>`;
     }
     return '';
@@ -480,12 +484,14 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
     const who = p => { const n = playersH(si, p); if (!n) return ''; const r5 = isTeam && window.TeamApp && psOf(p).length ? TeamApp.sheetRecent5(psOf(p)) : ''; return p ? `<small class="who">${n}${r5}</small>` : `<small class="who">${r5}${n}</small>`; };   // 이름 아랫줄에 'N세트 승률 …'
     // 팀리그: 지금 세트 스코어에서 그 팀의 시즌 승률
     // 팀리그: 지금 세트 스코어에서 그 팀의 경기 승률 (시즌(통산)) + 그 스코어가 될 수 있는 앞 스코어 둘에서 온 경우 (실제로 온 쪽 강조)
-    const rate = p => { if (set.tb) return '';   // 승부치기: 세트 번호 승률 줄은 맞지 않아 뺀다 (승부치기 정보는 라이브 정보에)
+    // 승부치기: 게임 승률 줄 자리에 승부치기 승률 (펴면 앞 세트 결과 순서로 간 승부치기 승률)
+    const tbRole = p => set.first == null || !set.fc && !set.turns.length ? null : set.first === p ? 'first' : 'second';
+    const rate = p => { if (set.tb) return ind && !over ? IndSheet.tbFlow(S.names[p], ind, seqOf(p), 'tf' + p, !!S.open['tf' + p]) : '';
       if (ind && !over) return IndSheet.flow(S.names[p], ind, S.toWin || 3, won[p], won[1 - p], seqOf(p), 'tf' + p, !!S.open['tf' + p]);
       if (!isTeam || over || !S.codes || !window.TeamApp) return ''; return TeamApp.sheetTeamFlow(S.codes[p], S.league, won[p], won[1 - p], seqOf(p), 'tf' + p, !!S.open['tf' + p]); };
     const cfgs = isTeam ? '' : `<select data-cfg="target">${[15, 11, 9, 25].map(v => `<option value="${v}" ${S.target === v ? 'selected' : ''}>세트 ${v}점</option>`).join('')}</select>
-      <select data-cfg="lastTarget">${[11, 9, 15].map(v => `<option value="${v}" ${S.lastTarget === v ? 'selected' : ''}>마지막 세트 ${v}점</option>`).join('')}</select>
-      <select data-cfg="toWin">${[2, 3, 4].map(v => `<option value="${v}" ${S.toWin === v ? 'selected' : ''}>${v}세트 선승</option>`).join('')}</select>`;
+      ${S.tbMode ? '' : `<select data-cfg="lastTarget">${[11, 9, 15].map(v => `<option value="${v}" ${S.lastTarget === v ? 'selected' : ''}>마지막 세트 ${v}점</option>`).join('')}</select>`}
+      <select data-cfg="toWin">${[2, 3, 4].map(v => `<option value="${v}" ${S.toWin === v && !S.tbMode ? 'selected' : ''}>${v}세트 선승</option>`).join('')}<option value="tb" ${S.tbMode ? 'selected' : ''} title="3세트 선승, 4세트까지 2:2 면 5세트 대신 승부치기">승부치기</option></select>`;
     // 팀 브리핑 단계: 0 경기 시작 전 → 1 경기 시작(뱅킹 주자 뱅킹 승률) → 2 선공 입력(뱅킹 승률 빼고 초구 · 선공 · 후공 정보). 2세트부터는 선공이 번갈아 정해져 바로 2단계
     const started = S.started || S.sets.length > 1 || set.turns.length > 0, fcDone = set.tb ? !!set.fc || set.turns.length > 0 : si > 0 || set.fc || set.turns.length > 0;
     const stage = (!isTeam && !ind) || over ? 0 : !started ? 0 : !fcDone ? 1 : 2;
@@ -499,11 +505,11 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
     const hitter = p => { const ps = psOf(p); return ps.length ? ps[((set.pw && set.pw[p]) || 0) % ps.length] : ''; };
     // 라이브 정보는 선공을 정하면 바로(세트 시작) 뜬다. fresh = 아직 끝난 이닝이 없음: 이때 새로 뜬 정보(초구 · 비율 · 스코어별 승률)가 노란색, 이닝이 끝나면 지금 상황 승률만 노란색
     const closedN = set.turns.filter(t => t.closed).length, timingOn = (isTeam || ind) && !over && stage === 2 && !set.tb, fresh = closedN < 2;   // 첫 이닝(양 팀 한 번씩)이 끝나면 노란색을 뗀다
-    const extra = p => { if (set.tb && ind) return IndSheet.tbInfo(S.names[p], ind, set.first == null || !set.fc && !set.turns.length ? null : set.first === p ? 'first' : 'second', set.first !== p && set.turns[0] && set.turns[0].closed ? ptsOf(set.turns[0]) : null);
+    const extra = p => { if (set.tb && ind) return IndSheet.tbInfo(S.names[p], ind, tbRole(p), set.first !== p && set.turns[0] && set.turns[0].closed ? ptsOf(set.turns[0]) : null);
       if (brief && ind) return stage === 1 ? IndSheet.bankInfo(S.names[p], ind) : stage !== 2 ? '' : set.first === p ? IndSheet.firstInfo(S.names[p], ind, fresh, `${won[p]}:${won[1 - p]}`, p, seqOf(p), S.toWin || 3) : IndSheet.secondInfo(S.names[p], ind, fresh, p);
       if (!brief || !window.TeamApp) return ''; if (stage === 1) return TeamApp.sheetBankInfo(psOf(p), hitter(p), S.league); if (stage !== 2) return ''; return set.first === p ? TeamApp.sheetFirstInfo(psOf(p), hitter(p), S.league, fresh, `${won[p]}:${won[1 - p]}`, p, seqOf(p)) : TeamApp.sheetSecondInfo(psOf(p), S.league, fresh, p); };
     // 이름 옆 두 줄: 지금 세트 스코어에서의 승률, 앞 세트 스코어에서 지금 스코어가 됐을 때의 승률 (그 선수 · 콤비, 이번 시즌(통산), 앞 = 시즌 순위 · 뒤 = 통산 순위)
-    const stRate = p => { if (set.tb) return ''; if (ind && !over) { return IndSheet.state(S.names[p], ind, S.toWin || 3, won[p], won[1 - p], seqOf(p), fresh, 'pf' + p, !!S.open['pf' + p]); }
+    const stRate = p => { if (set.tb) return ind && !over ? IndSheet.tbState(S.names[p], ind, tbRole(p), fresh) : '';   // 승부치기: 세트 승률 줄 자리에 승치 선공 · 후공 승률 if (ind && !over) { return IndSheet.state(S.names[p], ind, S.toWin || 3, won[p], won[1 - p], seqOf(p), fresh, 'pf' + p, !!S.open['pf' + p]); }
       if (!isTeam || over || !psOf(p).length || !window.TeamApp) return ''; return `<div class="frg${S.open['pf' + p] ? ' open' : ''}">` + TeamApp.sheetSetNoInfo(psOf(p), S.league, si + 1, fresh, seqOf(p).length > 1 ? 'pf' + p : '', !!S.open['pf' + p]) + TeamApp.sheetStateInfo(psOf(p), S.league, won[p], won[1 - p], seqOf(p), fresh) + '</div>'; };
         // 묶음 버튼으로 펼친 것: 팀 칩 o-gtw, 라이브 정보 o-gfb · o-gwr
     //  경기 시작 전(pre): 남자 · 여자 · 흰공 · 노란공 · 뱅킹 승률을 펼쳐 두고 항목 이름만 노란색
@@ -525,20 +531,28 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
       const p = f(nextSide === 0);
       return p == null ? null : p;
     })();
+    // 실시간 승부치기 승률 (왼쪽 선수가 이길 확률): 이번 차례 선공 이닝이 끝났으면 그 득점 뒤 후공 승률, 아직이면 선공 승률 (리그 통산, indsheet.js tbProb)
+    //  승부치기는 이기면 경기가 끝나 게임 승률도 같은 값
+    const tbP = (() => {
+      if (!set.tb || !ind || over || set.first == null || !fcDone || set.winner != null) return null;
+      const n = set.turns.length, cur = n && !set.turns[n - 1].closed ? n - 1 : n, ft = set.turns[cur - cur % 2];   // 지금(또는 다음) 이닝 → 이번 차례 선공 이닝
+      const pf = IndSheet.tbProb(ind, ft && ft.closed ? ptsOf(ft) : null);
+      return pf == null ? null : set.first === 0 ? pf : 1 - pf;
+    })();
     // 실시간 게임 승률 (가운데 맨 위, 양 팀 이름 사이): 지금 세트는 실시간 세트 승률(세트 시작 전이면 그 세트 선수로 계산한 승률), 남은 세트는 오더 선수 · 없으면 이번 시즌 그 세트 번호 출전 비율로 'N세트 먼저' 확률
     const gwpH = (() => {
-      if (over || set.tb || !window.Predict || !started) return '';
-      const p = isTeam ? (S.codes && window.TeamApp ? TeamApp.sheetGameProb(S.codes[0], S.codes[1], S.orders || [], won[0], won[1], liveSetP) : null)
+      if (over || (set.tb ? tbP == null : !window.Predict) || !started) return '';
+      const p = set.tb ? tbP : isTeam ? (S.codes && window.TeamApp ? TeamApp.sheetGameProb(S.codes[0], S.codes[1], S.orders || [], won[0], won[1], liveSetP) : null)
         : Predict.indGameByName(S.names[0], S.names[1], won[0], won[1], S.toWin || 3, k => targetOf(k), liveSetP);
       if (p == null) return '';
       const c = x => `${Math.round(x * 100)}%`;
-      const tip = `<div class="rkh0">실시간 게임 승률 <small>이 경기를 이길 확률</small></div><div class="hbn">지금 세트는 실시간 세트 승률, 남은 세트는 ${isTeam ? '발표된 오더 선수(없으면 이번 시즌 그 세트 번호에 나온 선수 비율)' : '두 선수'}의 세트 승률로 '${S.toWin || (isTeam ? 4 : 3)}세트 먼저 따기' 확률을 계산합니다. 세트가 끝날 때마다 · 이닝마다 바뀝니다.</div>` + Predict.tipHtml('live');
+      const tip = set.tb ? `<div class="rkh0">실시간 게임 승률 <small>승부치기를 이기면 경기 승</small></div><div class="hbn">${TB_TIP}</div>` : `<div class="rkh0">실시간 게임 승률 <small>이 경기를 이길 확률</small></div><div class="hbn">지금 세트는 실시간 세트 승률, 남은 세트는 ${isTeam ? '발표된 오더 선수(없으면 이번 시즌 그 세트 번호에 나온 선수 비율)' : '두 선수'}의 세트 승률로 '${S.toWin || (isTeam ? 4 : 3)}세트 먼저 따기' 확률을 계산합니다. 세트가 끝날 때마다 · 이닝마다 바뀝니다.</div>` + Predict.tipHtml('live');
       return `<div class="gwp" data-rtip="${esc(tip)}"><b class="${p >= 0.5 ? 'up' : ''}">${c(p)}</b><small>게임 승률</small><b class="${p < 0.5 ? 'up' : ''}">${c(1 - p)}</b></div>`;
     })();
     const wpH = () => {
-      const p = liveSetP; if (p == null) return '';
+      const p = set.tb ? tbP : liveSetP; if (p == null) return '';
       const c = x => `${Math.round(x * 100)}%`;
-      return `<div class="wpr" data-rtip="${esc(Predict.tipHtml('live'))}"><b class="${p >= 0.5 ? 'up' : ''}">${c(p)}</b><span class="wpt"><i style="width:${(p * 100).toFixed(1)}%"></i></span><small>실시간 세트 승률</small><span class="wpt r"><i style="width:${((1 - p) * 100).toFixed(1)}%"></i></span><b class="${p < 0.5 ? 'up' : ''}">${c(1 - p)}</b></div>`;
+      return `<div class="wpr" data-rtip="${esc(set.tb ? `<div class="rkh0">실시간 승부치기 승률</div><div class="hbn">${TB_TIP}</div>` : Predict.tipHtml('live'))}"><b class="${p >= 0.5 ? 'up' : ''}">${c(p)}</b><span class="wpt"><i style="width:${(p * 100).toFixed(1)}%"></i></span><small>실시간 ${set.tb ? '승부치기' : '세트'} 승률</small><span class="wpt r"><i style="width:${((1 - p) * 100).toFixed(1)}%"></i></span><b class="${p < 0.5 ? 'up' : ''}">${c(1 - p)}</b></div>`;
     };
     const timingH = () => wpH() + timingH0();
     const timingH0 = () => {
@@ -699,7 +713,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
   }
   // 개인 기록지를 새 경기로: 세트 점수 · 입력 방식은 그대로, 종목이 바뀌면 그 종목 기본 점수
   function newInd(names, type) {
-    const keep = { type: S.type, target: S.target, lastTarget: S.lastTarget, toWin: S.toWin, input: S.input }; S = { ...fresh(), ...keep, names: names.slice() }; sel = null;
+    const keep = { type: S.type, target: S.target, lastTarget: S.lastTarget, toWin: S.toWin, tbMode: S.tbMode, input: S.input }; S = { ...fresh(), ...keep, names: names.slice() }; sel = null;
     if (type && type !== S.type) { S.type = type; S.target = type === 'LPBA' ? 11 : 15; S.lastTarget = type === 'LPBA' ? 9 : 11; }
     save(); render();
   }
@@ -728,7 +742,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
   function makeOrders() {
     const c = S.codes && S.codes.length === 2 ? S.codes : window.TeamApp && TeamApp.selected ? TeamApp.selected() : [];
     if (c.length < 2) { notice = '팀리그 화면에서 두 팀을 먼저 고르면 직접 오더를 넣을 수 있습니다.'; render(); return; }
-    S.type = '팀리그'; S.toWin = 4; S.codes = c.slice(0, 2); S.league = S.league || TeamApp.curLeague();
+    S.type = '팀리그'; S.toWin = 4; S.tbMode = false; S.codes = c.slice(0, 2); S.league = S.league || TeamApp.curLeague();
     if (!S.names[0] && !S.names[1]) S.names = S.codes.map(x => TeamApp.shortName ? TeamApp.shortName(x) : x);
     S.gameKey = S.gameKey || `manual|${S.codes.join('|')}`;
     S.orders = TEAM_TARGETS.map((gp, i) => ({ no: i + 1, gp, p: [[], []], manual: true }));
@@ -743,7 +757,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
     // 홈피 오더가 기본, 내가 고친(또는 직접 넣은) 세트는 그대로 두고 홈피 오더는 되돌리기용으로 남긴다
     const merged = n.orders.map(o => { const x = old.find(y => y.no === o.no); return x && (x.home || x.manual) && (x.p || []).some(a => a.length) && !sameP(x.p, o.p) ? { ...o, p: x.p, home: o.p } : o; })
       .concat(old.filter(x => (x.home || x.manual) && !n.orders.some(o => o.no === x.no)));
-    S.type = '팀리그'; S.toWin = 4; S.names = n.names; if (n.orders.length || reset) S.orders = merged; S.gameKey = n.key;   // 홈피에서 못 받았을 때 이미 받은 오더를 지우지 않는다
+    S.type = '팀리그'; S.toWin = 4; S.tbMode = false; S.names = n.names; if (n.orders.length || reset) S.orders = merged; S.gameKey = n.key;   // 홈피에서 못 받았을 때 이미 받은 오더를 지우지 않는다
      S.codes = n.codes; S.league = n.league; delete S.pend; sel = null; save(); render();
   }
   document.addEventListener('click', e => {
@@ -778,7 +792,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
     // 새 경기: 실수로 지우지 않게 3초 안에 한 번 더 눌러야 지운다
     const nb = e.target.closest('[data-new]');
     if (nb) { if (!nb.classList.contains('arm')) { nb.classList.add('arm'); nb.textContent = '한 번 더 누르면 지움'; setTimeout(() => { if (nb.isConnected) { nb.classList.remove('arm'); nb.textContent = '새 경기'; } }, 3000); return; }
-      const keep = { type: S.type, target: S.target, lastTarget: S.lastTarget, toWin: S.toWin, input: S.input }; S = { ...fresh(), ...keep }; sel = null; if (S.type === '팀리그') { save(); loadOrder(); } else fillNames(); return; }
+      const keep = { type: S.type, target: S.target, lastTarget: S.lastTarget, toWin: S.toWin, tbMode: S.tbMode, input: S.input }; S = { ...fresh(), ...keep }; sel = null; if (S.type === '팀리그') { save(); loadOrder(); } else fillNames(); return; }
     const c = e.target.closest('td.seq[data-st]');
     if (c) { const [s, t] = c.dataset.st.split('|'); if (t === '') return; const same = sel && sel.set === +s && sel.turn === +t; const liveT = +s === S.sets.length - 1 && +t === liveSet().turns.length - 1 && !liveSet().turns[+t].closed; sel = same || liveT ? null : { set: +s, turn: +t }; render(); return; }
     // 고치는 중에 표 밖을 누르면 고치기 끝
@@ -816,7 +830,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
       if (o.home && sameP(o.home, o.p)) delete o.home;   // 홈피 오더와 같아지면 고친 표시를 뗀다
       save(); render(); return; }
     const n = e.target.closest('[data-nm]'); if (n) { S.names[+n.dataset.nm] = n.value.trim(); save(); render(); return; }
-    const c = e.target.closest('[data-cfg]'); if (c) { const k = c.dataset.cfg; S[k] = k === 'type' || k === 'input' || k === 'kind' ? c.value : +c.value; if (k === 'type') { if (c.value === '팀리그') { S.toWin = 4; loadOrder(); } else { S.target = c.value === 'LPBA' ? 11 : 15; S.lastTarget = c.value === 'LPBA' ? 9 : 11; S.toWin = 3; } } save(); render(); }
+    const c = e.target.closest('[data-cfg]'); if (c) { const k = c.dataset.cfg; S[k] = k === 'type' || k === 'input' || k === 'kind' ? c.value : +c.value; if (k === 'toWin') { S.tbMode = c.value === 'tb'; if (S.tbMode) S.toWin = 3; } if (k === 'type') { if (c.value === '팀리그') { S.toWin = 4; S.tbMode = false; loadOrder(); } else { S.target = c.value === 'LPBA' ? 11 : 15; S.lastTarget = c.value === 'LPBA' ? 9 : 11; S.toWin = 3; } } save(); render(); }
   });
   // 키보드 (이름 입력 중에는 안 받음)
   document.addEventListener('keydown', e => {
