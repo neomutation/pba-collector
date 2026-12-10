@@ -469,6 +469,8 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
     host.setApp('indiv'); P.a.load(a); P.b.load(b);
   }
   function render() {
+    // 승부치기 방식인데 2:2 다음 세트가 일반 세트로 남아 있으면(경기 중에 방식을 바꾼 경우) 아직 아무도 안 쳤을 때 승부치기로 바꾼다
+    { const ls = liveSet(), w = setsWon(); if (S.tbMode && S.type !== '팀리그' && !ls.tb && !ls.turns.length && w[0] === S.toWin - 1 && w[1] === S.toWin - 1) { ls.tb = true; ls.first = null; ls.fc = false; save(); } }
     const set = liveSet(), si = S.sets.length - 1, sc = setScore(set), won = setsWon(), over = matchOver();
     const last = set.turns[set.turns.length - 1], nextSide = !last ? set.first : last.closed ? 1 - sideOf(set, set.turns.length - 1) : sideOf(set, set.turns.length - 1);
     const isTeam = S.type === '팀리그', nm = p => esc(S.names[p] || (isTeam ? (p ? '오른쪽 팀' : '왼쪽 팀') : (p ? '오른쪽 선수' : '왼쪽 선수')));

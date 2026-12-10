@@ -9,7 +9,7 @@
   // 세트 결과 순서별 다음 세트 기록: 에버 · 세트 승률 · 초구 성공률
   const addX = (m, k, s) => { const o = m[k] || (m[k] = { w: 0, n: 0, p: 0, i: 0, fbN: 0, fbH: 0 }); add(o, s.win); o.p += s.pts || 0; o.i += s.inn || 0; if (s.first && s.first_ball != null) { o.fbN++; if (s.first_ball > 0) o.fbH++; } };
   const blank = () => ({ st: {}, tr: {}, sq: {}, gsq: {}, no: {}, gs: {}, gtr: {}, fbSt: {}, game: z(), set: z(), fst: z(), snd: z(), fb: z(), fbN: 0, fbP: 0, fbM: 0, fbOk: z(), fbMiss: z(), fb3: z(),
-    ofbOk: z(), ofbMiss: z(), al3: z(), tie: z(), keep: z(), back: z(), cl: z(), bank: z(), wh: z(), ye: z(), pts: 0, inn: 0, recent: [], tb: tbNew(), tbSq: {}, sh: 0, sa: 0, tfb: z(), tfbOk: z(), tfbMiss: z(), tofbOk: z(), tofbMiss: z() });
+    ofbOk: z(), ofbMiss: z(), al3: z(), tie: z(), keep: z(), back: z(), cl: z(), bank: z(), wh: z(), ye: z(), pts: 0, inn: 0, recent: [], tb: tbNew(), tbSq: {}, tbWh: z(), tbYe: z(), sh: 0, sa: 0, tfb: z(), tfbOk: z(), tfbMiss: z(), tofbOk: z(), tofbMiss: z() });
   const FB_KEYS = new Set(['fb', 'avg', 'multi', 'fbOk', 'fbMiss', 'fb3', 'ofbOk', 'ofbMiss', 'al3']), FB_MIN = [5, 20];
   const rt = x => x && x.n ? x.w / x.n : null, cn = x => x ? x.n : 0;
   const rankIn = (pool, me, sc, val, cnt, mins = [3, 5]) => { const mv = me ? val(me[sc]) : null; if (mv == null) return ''; const min = sc === 's' ? mins[0] : mins[1]; return `${1 + pool.filter(x => x !== me && cnt(x[sc]) >= min && val(x[sc]) != null && val(x[sc]) > mv).length}위`; };
@@ -40,7 +40,7 @@
           x.fbN++; x.fbP += r; if (r >= 2) x.fbM++; add(x.fb, r > 0); if (x === e.a && g.tour === curTour) add(e.tourFb, r > 0); }
           if (!t0.first && ofb != null) add(ofb > 0 ? x.tofbOk : x.tofbMiss, t0.win); }); }
       // 승부치기 직전 세트 결과 순서('승패승패')별 승부치기 승패 (기록지 흐름 줄)
-      if (g.tiebreak) { const q = g.sets.map(s => s.win ? '승' : '패').join(''); xs.forEach(x => addK(x.tbSq, q, g.tiebreak.win)); }
+      if (g.tiebreak) { const q = g.sets.map(s => s.win ? '승' : '패').join(''); xs.forEach(x => { addK(x.tbSq, q, g.tiebreak.win); if (g.ball === 'ㅎ') add(x.tbWh, g.tiebreak.win); else if (g.ball === 'ㄴ') add(x.tbYe, g.tiebreak.win); }); }   // 승치 흰공 · 노란공 승률 (그 경기 내 공)
       if (g.tiebreak) { xs.forEach(x => tbAdd(x.tb, g)); const t = g.tiebreak; if (t.first) { add(lg.fst, t.win); if (t.first_ball != null) addK(lg.after, Math.min(t.first_ball, 5), !t.win); } }
       let a = 0, b = 0, prev = null, sq = '';   // sq = 앞 세트 결과 순서 ('패승' = 1세트 패 · 2세트 승)
       const setG = !g.single, old = wcOld(g);   // setG = 세트 항목에 넣는 경기 (합 보기의 단판은 빼고)
@@ -186,42 +186,60 @@
     const tip = `<div class="rkh0">${seqH(seq)} <small>세트 결과가 ${seq} 순서로 온 뒤 친 ${seq.length + 1}세트</small></div><table class="rdtip">${[['이번 시즌', S2], ['통산', A]].map(([l, x]) => `<tr><td>${l}</td><td>${x ? x.n : 0}세트 · 에버 ${av(x)} · ${wl(x)}${first ? ` · 초성 ${fbs(x)}` : ''}</td></tr>`).join('')}</table>`;
     return `<span class="lv${ny ? ' ny' : ''}" data-stip="${esc(tip)}"><small>${seqH(seq)}</small><small>에버</small><b>${sa(av(S2), av(A))}</b><small>승률</small><b>${sa(wr(S2), wr(A))}</b>${first ? `<small>초성</small><b>${sa(fb(S2), fb(A))}</b>` : ''}</span>`;
   }
+  // ── 승부치기 순위 말풍선: 이번 시즌 · 통산 TOP20 (팀리그 칩 말풍선과 같은 모양). val = 값(높은 순), txt = 표에 보일 값, cnt · mins = 순위 자격(횟수, 기본 시즌 3 · 통산 5) ──
+  //  내 순위는 rk2 처럼 자격과 상관없이 (기록만 있으면) 다른 선수 중 몇 위
+  function topTip(D, me, label, val, txt, cnt, mins = [3, 5]) {
+    const col = (sc, min) => { const has = me[sc] && cnt(me[sc]) && val(me[sc]) != null;
+      const L = D.pool.filter(x => x !== me && cnt(x[sc]) >= min && val(x[sc]) != null), all = (has ? L.concat([me]) : L).sort((x, y) => val(y[sc]) - val(x[sc]));
+      const rkOf = x => 1 + all.filter(y => y !== x && val(y[sc]) > val(x[sc])).length;
+      const row = (x, cls = '') => `<tr class="${cls}${x === me ? ' mine' : ''}"><td>${rkOf(x)}</td><td>${esc(x.name)}</td><td>${txt(x[sc])}</td></tr>`;
+      return `<div><div class="rsub">${sc === 's' ? '이번 시즌' : '통산'} TOP20 <small>${min}번 이상 ${L.length}명</small></div><table>${has ? row(me, 'me') : `<tr class="me"><td colspan="3">${esc(me.name)} · 기록 없음</td></tr>`}${all.slice(0, 20).map(x => row(x)).join('')}</table></div>`; };
+    return `<div class="rkh0">${esc(me.name)} ${label} <small>높은 순</small></div><div class="cols">${col('s', mins[0]) + col('a', mins[1])}</div>`;
+  }
+  const wlS = x => x && x.n ? `${pct(x.w / x.n)} <small>${x.w}-${x.n - x.w}</small>` : '–';
   // ── 승부치기 (기록지에서 '승부치기'로 돌입한 세트): role = null(선공 고르기 전) · 'first' · 'second', oppFb = 상대(선공) 1이닝 득점(끝났으면) ──
-  //  선공: 승부치기 승률 · 선공 승률 · 초구(평균 · 최다) · 평균 득점 · 공격 성공률(본인 일반 세트 평균 대비)
-  //  후공: 승부치기 승률 · 후공 승률 · 후공 이닝 최다 득점 · 평균 득점 · 공격 성공률, 상대 초구가 끝나면 '선공 n점 뒤 후공 승률'(리그 전체)
+  //  모두: 승치 초구 성공률 · 흰공 · 노란공 승률 · 승치 하이런 · 초구 하이런 · 후구 하이런 · 평균 득점 · 공격 성공률(본인 일반 세트 평균 대비)
+  //  선공: + 초성 · 초실 승률 · 초구 평균, 후공: + 상대 초성 · 초실 승률, 상대 초구가 끝나면 '선공 n점 뒤 후공 승률'(리그 전체)
+  //  칩마다 값 옆 순위(시즌 / 통산), 커서를 올리면 순위 말풍선
   function tbInfo(name, type, role, oppFb) {
     const D = get(type), me = who(D, name), U = UI(); if (!me || !U) return '';
-    const S2 = me.s.tb, A = me.a.tb, c = (l, k) => U.xtChip(l, k ? S2[k] : S2, k ? A[k] : A, true, rk2(D, me, x => rt(k ? x.tb[k] : x.tb), x => cn(k ? x.tb[k] : x.tb)));
-    const num = (l, sv, av, sub = '') => `<span class="ti xt ny"><small>${l}</small><b>${U.xtVal(sv, av)}</b>${sub ? `<i>${sub}</i>` : ''}</span>`;
-    const av = (a, b) => b ? (a / b).toFixed(2) : '–', mx = x => x ? `${x.v}점` : '–';
-    const sr = (o, x) => { if (!o.att) return '–'; const v = o.hits / o.att, own = x.sa ? x.sh / x.sa : null; return `${pct(v)}${own != null ? `<em>(${v >= own ? '+' : ''}${((v - own) * 100).toFixed(1)})</em>` : ''}`; };
-    const c2 = (l, k) => U.xtChip(l, me.s[k], me.a[k], true, rk2(D, me, x => rt(x[k]), x => cn(x[k])));   // 승치 초구 · 상대 초구 (선수 기록 바로 아래 칸)
-    //  승부치기 승률 · 선공 · 후공 승률은 이름 아랫줄(tbFlow · tbState)에 있어 여기선 뺀다
-    const ch = [];
-    if (role !== 'second') ch.push(c2('승치 초구 성공률', 'tfb'), c2('승치 초성 승률', 'tfbOk'), c2('승치 초실 승률', 'tfbMiss'));
-    if (role !== 'first') ch.push(c2('상대 초성 승률', 'tofbOk'), c2('상대 초실 승률', 'tofbMiss'));
-    if (role === 'first') ch.push(num('승치 초구 평균', av(S2.fbP, S2.fbN), av(A.fbP, A.fbN), `최다 ${mx(S2.maxFb)} / ${mx(A.maxFb)}`));
-    if (role === 'second') ch.push(num('후공 이닝 최다', mx(S2.maxSnd), mx(A.maxSnd)));
+    const S2 = me.s.tb, A = me.a.tb;
+    const tipOn = (h, tip) => h.replace('<span class="ti xt', `<span data-stip="${esc(tip)}" class="ti xt`);
+    // 승률 칩: f = 선수 기록(시즌 · 통산 칸) → { w, n }
+    const rc = (l, f, mins) => tipOn(U.xtChip(l, f(me.s), f(me.a), true, rk2(D, me, x => rt(f(x)), x => cn(f(x)), mins)), topTip(D, me, l, x => rt(f(x)), x => wlS(f(x)), x => cn(f(x)), mins));
+    // 수치 칩: f = 값(높을수록 위), fmt = 보이는 값, cnt = 순위 자격 횟수
+    const nc = (l, f, fmt, cnt, mins, sub = '') => { const v = x => { const y = f(x); return y == null || isNaN(y) ? null : y; }, show = x => v(x) == null ? '–' : fmt(v(x));
+      return `<span class="ti xt ny" data-stip="${esc(topTip(D, me, l, v, show, cnt, mins))}"><small>${l}</small><b>${U.xtVal(show(me.s), show(me.a), rk2(D, me, v, cnt, mins))}</b>${sub ? `<i>${sub}</i>` : ''}</span>`; };
+    const av = (a, b) => b ? a / b : null, f2 = v => v.toFixed(2), pts = v => `${v}점`, hi = k => x => x.tb[k] ? x.tb[k].v : null;
+    const own = x => x.sa ? x.sh / x.sa : null, srV = x => x.tb.att ? x.tb.hits / x.tb.att : null;
+    const srT = v => pct(v), srSub = [me.s, me.a].map(x => { const v = srV(x), o = own(x); return v == null || o == null ? '–' : `${v >= o ? '+' : ''}${((v - o) * 100).toFixed(1)}`; }).join(' / ');
+    const ch = [rc('승치 초구 성공률', x => x.tfb)];
+    if (role !== 'second') ch.push(rc('승치 초성 승률', x => x.tfbOk), rc('승치 초실 승률', x => x.tfbMiss));
+    if (role !== 'first') ch.push(rc('상대 초성 승률', x => x.tofbOk), rc('상대 초실 승률', x => x.tofbMiss));
     if (role === 'second' && oppFb != null) { const k = Math.min(oppFb, 5), x = D.lg.after[k];
       ch.push(`<span class="ti xt ny"><small>상대 초구 ${k}점${k === 5 ? '+' : ''} 뒤</small><b>후공 승률 ${x && x.n ? pct(x.w / x.n) : '–'}</b><i>리그 ${x ? `${x.w}-${x.n - x.w}` : ''}</i></span>`); }
-    ch.push(num('승치 평균 득점', av(S2.pts, S2.n), av(A.pts, A.n), `평균 ${av(S2.inn, S2.n)} / ${av(A.inn, A.n)}이닝`));
-    ch.push(num('승치 공격 성공률', sr(S2, me.s), sr(A, me.a), '(본인 평균 대비 %p)'));
+    ch.push(rc('승치 흰공 승률', x => x.tbWh), rc('승치 노란공 승률', x => x.tbYe));
+    ch.push(nc('승치 하이런', hi('maxRun'), pts, x => x.tb.n, [1, 1]), nc('승치 초구 하이런', hi('maxFb'), pts, x => x.tb.fbN, [1, 1]), nc('후구 하이런', hi('maxSnd'), pts, x => x.tb.snd.n, [1, 1]));
+    if (role === 'first') ch.push(nc('승치 초구 평균', x => av(x.tb.fbP, x.tb.fbN), f2, x => x.tb.fbN, [1, 3]));
+    ch.push(nc('승치 평균 득점', x => av(x.tb.pts, x.tb.n), f2, x => x.tb.n, [1, 3], `평균 ${av(S2.inn, S2.n) == null ? '–' : f2(av(S2.inn, S2.n))} / ${av(A.inn, A.n) == null ? '–' : f2(av(A.inn, A.n))}이닝`));
+    ch.push(nc('승치 공격 성공률', srV, srT, x => x.tb.n, [1, 3], `본인 평균 대비 ${srSub}%p`));
     const lab = role === 'first' ? '선공' : role === 'second' ? '후공' : '';
     return U.xtHead(`승부치기${lab ? ' ' + lab : ''} ${esc(me.name)} <small>${S2.n} / ${A.n}회 · 리그 통산 선공 승률 ${D.lg.fst.n ? pct(D.lg.fst.w / D.lg.fst.n) : '–'}</small>`) + ch.join('');
   }
-  // ── 승부치기 이름 아랫줄 1 (flow 자리): 승부치기 승률(버튼, 펴면 앞 세트 결과 순서 '승패승패'로 간 승부치기 승률) ──
+  // ── 승부치기 이름 아랫줄 1 (flow 자리): 승부치기 승률 이번 시즌(통산) (버튼, 펴면 앞 세트 결과 순서 '승패승패'로 간 승부치기 승률) ──
   function tbFlow(name, type, seq, btn, open) {
     const D = get(type), me = who(D, name); if (!me) return '';
     const r = x => x && x.n ? `${Math.round(x.w / x.n * 100)}%` : '–', d = x => x && x.n ? `${x.w}-${x.n - x.w}` : '';
-    const line = (l, f, cls = '', lab = '') => { const s = f(me.s), A = f(me.a), rk = rk2(D, me, x => rt(f(x)), x => cn(f(x)));
-      return `<span class="tfl${cls}">${lab || `<small>${l}</small>`}<b>${r(s)}${rk[0] ? `<small class="rkn">(${rk[0]})</small>` : ''}</b><small>${d(s)}</small><em>(${r(A)}${rk[1] ? `<small class="rkn">(${rk[1]})</small>` : ''}</em><small>${d(A)}<em class="frp">)</em></small></span>`; };
+    const line = (l, f, cls = '', lab = '') => { const s = f(me.s), A = f(me.a), rk = rk2(D, me, x => rt(f(x)), x => cn(f(x))), tip = topTip(D, me, l, x => rt(f(x)), x => wlS(f(x)), x => cn(f(x)));
+      return `<span class="tfl${cls}" data-stip="${esc(tip)}">${lab || `<small>${l}</small>`}<b>${r(s)}${rk[0] ? `<small class="rkn">(${rk[0]})</small>` : ''}</b><small>${d(s)}</small><em>(${r(A)}${rk[1] ? `<small class="rkn">(${rk[1]})</small>` : ''}</em><small>${d(A)}<em class="frp">)</em></small></span>`; };
     const head = btn && seq ? `<small class="flb${open ? ' on' : ''}" data-flt="${btn}">승부치기 승률 <span class="dni"></span></small>` : '';
     return `<div class="tflw${open ? ' open' : ''}">` + line('승부치기 승률', x => x.tb, '', head) + (seq ? line(seqH(seq), x => x.tbSq[seq], ' tfx now') : '') + '</div>';
   }
   // ── 승부치기 이름 아랫줄 2 (state 자리): 승치 선공 · 후공 승률 (선공을 정하면 내 쪽만) ──
   function tbState(name, type, role, ny) {
     const D = get(type), me = who(D, name); if (!me) return '';
-    const row = (l, k) => frRow(l, me.s.tb[k], me.a.tb[k], rk2(D, me, x => rt(x.tb[k]), x => cn(x.tb[k])), ny);
+    const row = (l, k) => frRow(l, me.s.tb[k], me.a.tb[k], rk2(D, me, x => rt(x.tb[k]), x => cn(x.tb[k])), ny)
+      .replace('<span class="frw', `<span data-stip="${esc(topTip(D, me, l, x => rt(x.tb[k]), x => wlS(x.tb[k]), x => cn(x.tb[k])))}" class="frw`);
     return '<div class="frg">' + (role !== 'second' ? row('승치 선공 승률', 'fst') : '') + (role !== 'first' ? row('승치 후공 승률', 'snd') : '') + '</div>';
   }
   // ── 실시간 승부치기 승률: 선공이 이길 확률 (리그 통산). fb = 이번 차례 선공 이닝 득점(끝났으면) → 그 뒤 후공 승률의 반대, 아직이면 선공 승률 ──
