@@ -262,7 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                     ok = true
                     let dir = URL(fileURLWithPath: "/Users/당구/캡쳐")
                     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                    let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd HH.mm.ss"
+                    let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd"   // 파일 이름: 날짜 선수 항목.png
                     var url = dir.appendingPathComponent("\(df.string(from: Date())) \(label).png"), n = 2
                     while FileManager.default.fileExists(atPath: url.path) { url = dir.appendingPathComponent("\(df.string(from: Date())) \(label) \(n).png"); n += 1 }
                     if (try? png.write(to: url)) == nil { ok = false }

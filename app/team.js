@@ -1773,6 +1773,11 @@
         if (s.runs && s.hits) { x.inn += s.runs.length; x.long += s.runs.filter(v => v >= 5).length; x.scr += s.runs.filter(v => v > 0).length; { const hit = sum(s.hits, v => v); x.succ += hit; x.att += hit + s.runs.length - (s.win ? 1 : 0); } const r = sum(s.runs, v => v); x.runs += r; x.bank += r - sum(s.hits, v => v); }
         const f = setFlowT(s); if (f && f.cl) { x.cl.n++; if (s.win) x.cl.w++; }
       }));
+      // 영봉승 · 영봉패 (4:0 · 0:4), 리버스 스윕 (0:3 → 승) · 허용 (3:0 → 패 · 무, revGames 와 같은 정의) — 몰린 · 앞선 경기 수(dn · up)도
+      x.sw0 = gs.filter(g => g.win && g.sl === 0).length; x.sl0 = gs.filter(g => !g.win && !g.draw && g.sw === 0).length;
+      x.rs = { w: 0, dn: 0, l: 0, up: 0 };
+      gs.forEach(g => { let a = 0, b = 0, dn = false, up = false; g.sets.slice().sort((p, q) => p.no - q.no).forEach(s => { s.win ? a++ : b++; if (a === 0 && b === 3) dn = true; if (a === 3 && b === 0) up = true; });
+        if (dn) { x.rs.dn++; if (g.win) x.rs.w++; } if (up) { x.rs.up++; if (!g.win) x.rs.l++; } });
       const ls = (lg ? [lg] : seasonsOfTeam[code] || []).filter(l => l !== cur);
       x.regS = ls.filter(l => (standings(l).find(r => r.code === code) || {}).rank === 1); x.finS = ls.filter(l => postResult(code, l) === '우승');
       return x;

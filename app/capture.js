@@ -42,8 +42,35 @@
     clearTimeout(tipT); tipT = setTimeout(() => { tip.hidden = true; }, 1400);
   };
 
+  // 저장 파일 이름 = 선수 이름 + 항목 이름 (앞에 날짜는 맥 앱이 붙인다: '2026-12-10 김가영 세부 기록.png')
+  const txt = n => (n ? n.textContent : '').replace(/[▾✕📷]/gu, '').replace(/^\s*\p{Extended_Pictographic}️?\s*/u, '').replace(/\s+/g, ' ').trim();
+  const h2Of = p => { const h = p && p.querySelector('h2'); return !h ? '' : h.children.length ? [...h.children].map(txt).filter(Boolean).join(' ') : txt(h); };   // 팀 이름은 두 줄(span) → 띄어 쓴다
+  const bcWho = root => [...root.querySelectorAll('.bchead .bp b')].map(x => txt(x)).filter(Boolean).join(' vs ');
+  const whoOf = el => {
+    const pane = el && el.closest && el.closest('.pane'); if (pane) return h2Of(pane);
+    const bc = el && el.closest && el.closest('#bc, #tbc'); if (bc) return bcWho(bc);
+    return ['A', 'B'].map(k => h2Of(paneOf(k))).filter(Boolean).join(' vs ');   // 화면 전체 등: 보이는 두 선수(팀)
+  };
+  const itemOf = el => {
+    if (!el || !el.closest) return '화면';
+    const bsec = el.closest('#bc section, #tbc section'), bh = bsec && bsec.querySelector('h3');
+    if (bh) return [...bh.childNodes].filter(n => n.nodeType === 3 || !n.matches('.n, small, button, .fgrp')).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim() || '방송 요약';
+    if (el.closest('#bc, #tbc')) return '방송 요약';
+    const lab = el.closest('[data-label]');
+    const sec = el.closest('.sec'), st = sec && txt(sec.querySelector('.sechead b'));
+    const pl = el.closest('[data-plabel]'), pt = pl && sec && sec.contains(pl) ? pl.dataset.plabel : '';
+    if (lab) { const l = lab.dataset.label.replace(/\s+/g, ' ').trim(); return st && !l.includes(st) ? `${st} ${l}` : l; }
+    if (st) return pt ? `${st} ${pt}` : st;
+    if (el.closest('.profile') || el.querySelector(':scope > .profile')) return '프로필';
+    if (el.closest('.tilecard')) return '항목 칸';
+    if (el.closest('#sheet')) return '경기 기록지';
+    if (el.closest('.pane')) return '선수 영역';
+    return '화면';
+  };
+  const nameOf = (el, item) => [whoOf(el), item || itemOf(el)].filter(Boolean).join(' ');
+
   let busy = false;
-  const shoot = (rc, label, fname) => {   // fname: 저장 파일 이름 (당구/캡쳐 폴더, 앞에 날짜·시각)
+  const shoot = (rc, label, fname) => {   // fname: 저장 파일 이름 (당구/캡쳐 폴더, 앞에 날짜)
     if (!rc) { say('찍을 영역이 화면에 없습니다'); return; }
     if (busy) return; busy = true;
     if (tip) tip.hidden = true;
@@ -60,7 +87,7 @@
     const root = b.closest('#bc, #tbc'), top = root && root.querySelector('.bctop'); if (!root) return;
     const who = [...root.querySelectorAll('.bchead .bp b')].map(x => x.textContent.trim()).join(' vs ');
     const below = rc => { const tb = top ? top.getBoundingClientRect().bottom : 0; if (!rc || rc.t >= tb) return rc; const h = rc.h - (tb - rc.t); return h >= 4 ? { ...rc, t: tb, h } : null; };
-    if (b.dataset.bccap === 'all') { shoot(below(visRect(root)), '방송 요약', `방송요약 ${who}`); return; }
+    if (b.dataset.bccap === 'all') { shoot(below(visRect(root)), '방송 요약', [who, '방송 요약'].filter(Boolean).join(' ')); return; }
     const sec = b.closest('section'), h3 = sec.querySelector('h3');
     const name = h3 ? [...h3.childNodes].filter(n => n.nodeType === 3 || !n.matches('.n, small, button, .fgrp')).map(n => n.textContent).join('').trim() : '';
     // 접힌 칸이면 펼치고, 칸 머리를 맨 위 막대 바로 아래로 올린 뒤 찍는다 (화면보다 긴 칸은 보이는 데까지)
@@ -69,7 +96,7 @@
     let sc = sec.parentElement; while (sc && sc !== document.body && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
     if (!sc || sc === document.body) sc = document.scrollingElement;
     if (top) sc.scrollTop -= top.getBoundingClientRect().bottom - sec.getBoundingClientRect().top + 4;
-    requestAnimationFrame(() => requestAnimationFrame(() => shoot(below(visRect(sec)), `'${name}' 칸`, `방송요약 ${name} ${who}`)));
+    requestAnimationFrame(() => requestAnimationFrame(() => shoot(below(visRect(sec)), `'${name}' 칸`, [who, name || '방송 요약'].filter(Boolean).join(' '))));
   }, true);
 
   const paneOf = k => {
@@ -94,20 +121,20 @@
         let rc = visRect(bub); const under = again && boxAt(at), ur = under && visRect(under === document.body ? document.documentElement : under);
         if (rc && ur) { const l = Math.min(rc.l, ur.l), t = Math.min(rc.t, ur.t); rc = { l, t, w: Math.max(rc.l + rc.w, ur.l + ur.w) - l, h: Math.max(rc.t + rc.h, ur.t + ur.h) - t }; }
         last = again ? null : { bub, t: Date.now(), x: mx, y: my };
-        shoot(rc, again ? '말풍선 + 항목' : '말풍선');
+        shoot(rc, again ? '말풍선 + 항목' : '말풍선', nameOf(at, `${itemOf(at)} 말풍선`));
         return;
       }
       // 같은 자리에서 바로 다시 누르면 한 단계 위 항목
       let box = last && Date.now() - last.t < 2500 && last.x === mx && last.y === my && last.el && last.el.isConnected ? boxAbove(last.el) : boxAt(at);
       if (!box) box = boxAt(at);
       last = { el: box, t: Date.now(), x: mx, y: my };
-      shoot(box === document.body ? visRect(document.documentElement) : visRect(box), '항목');
+      shoot(box === document.body ? visRect(document.documentElement) : visRect(box), '항목', nameOf(box === document.body ? at : box));
       return;
     }
-    if (k === 'a') { if (typing) return; e.preventDefault(); shoot({ l: 0, t: 0, w: innerWidth, h: innerHeight }, '화면 전체'); return; }
+    if (k === 'a') { if (typing) return; e.preventDefault(); shoot({ l: 0, t: 0, w: innerWidth, h: innerHeight }, '화면 전체', nameOf(null, '화면 전체')); return; }
     e.preventDefault();
     const p = paneOf(k === '1' ? 'A' : 'B');
     const who = p && p.querySelector('h2'), lab = `${k}번 ${document.body.classList.contains('teammode') ? '팀' : '선수'} 영역`;
-    shoot(p && visRect(p), lab, who ? `${lab} ${who.textContent.trim()}` : lab);
+    shoot(p && visRect(p), lab, who ? `${txt(who)} ${document.body.classList.contains('teammode') ? '팀' : '선수'} 영역 전체` : lab);
   }, true);
 })();
