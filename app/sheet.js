@@ -92,6 +92,10 @@
     return o;
   }
   const turnsOf = (set, p) => set.turns.filter((t, i) => sideOf(set, i) === p && t.closed);
+  // 공격 유형별 시도 · 성공(기술 성공률 · 뱅크샷 시도율 · 성공률 · 파울)은 진행 중 이닝의 공격까지 넣는다 (진행 중 공격은 지금까지 성공으로). 에버 · 이닝 등은 끝난 이닝만
+  const turnsLive = (set, p) => set.turns.filter((t, i) => sideOf(set, i) === p);
+  const live = (o, turns) => { const x = stat(turns); ['type', 'att', 'succ', 'bAtt', 'bSucc', 'foul', 'bTry', 'bRate', 'tech'].forEach(k => { o[k] = x[k]; }); return o; };
+  const statL = (sets, p) => live(stat(sets.flatMap(st => turnsOf(st, p))), sets.flatMap(st => turnsLive(st, p)));
 
   // ── 입력 ──
   function liveSet() { return S.sets[S.sets.length - 1]; }
@@ -403,7 +407,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
   // 세트 기록 표 머리 '이닝' 말풍선: 두 선수의 이 세트 · 게임 전체 기술 성공률 (맨 윗줄 = 공격 성공률 = 성공 ÷ 시도)
   //  칸 순서: 게임 | 세트 | 기술 | 세트 | 게임 (가운데 기술 바로 옆이 이번 세트)
   function techTip(set, si) {
-    const st = [0, 1].map(p => stat(turnsOf(set, p))), gm = [0, 1].map(p => stat(S.sets.flatMap(x => turnsOf(x, p))));
+    const st = [0, 1].map(p => statL([set], p)), gm = [0, 1].map(p => statL(S.sets, p));
     const seen = [...new Set(gm.flatMap(o => Object.keys(o.type)))], keys = TECH.concat(seen.filter(k => !TECH.includes(k) && !BANK.includes(k) && !isFoul(k)), BANK).filter(k => gm[0].type[k] || gm[1].type[k]);
     const c = (s, a) => a ? `<b>${pc(rt(s, a))}</b><small>${s}/${a}</small>` : '–', ty = (o, k) => o.type[k] ? c(o.type[k].s, o.type[k].a) : '–';
     const row = (l, f, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td class="g">${f(gm[0])}</td><td>${f(st[0])}</td><td class="k">${l}</td><td>${f(st[1])}</td><td class="g">${f(gm[1])}</td></tr>`;
@@ -576,7 +580,9 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
     const midT = rows => `<table class="mt"><tbody>${midRows(rows)}</tbody></table>`;
     // 가운데 표 항목 (G = 게임, S = 세트): AV 에버, 5+ 장타율(5점 이상 이닝/이닝), HR 하이런, BPP 뱅크샷 득점 비율(뱅크샷 득점/득점), BSP 뱅크샷 성공률(성공/시도)
     const subL = X => X.map(o => `${o.long}/${o.inn}`), subP = X => X.map(o => `${o.bPts}/${o.pts}`), subB = X => X.map(o => `${o.bSucc}/${o.bAtt}`);
-    const GS = [0, 1].map(p => stat(S.sets.flatMap(st => turnsOf(st, p)))), SS = [0, 1].map(p => stat(turnsOf(set, p)));
+    //  게임 에버(G.AV)는 승부치기를 뺀 세트만 (공식 기록처럼). 나머지 G 항목은 승부치기 포함
+    const gAvg = p => stat(S.sets.filter(st => !st.tb).flatMap(st => turnsOf(st, p))).avg;
+    const GS = [0, 1].map(p => { const o = statL(S.sets, p); o.avg = gAvg(p); return o; }), SS = [0, 1].map(p => statL([set], p));
     const gameR = midRows([['G.AV', GS[0].avg, GS[1].avg, f3], ['G.5+', GS[0].longR, GS[1].longR, pc, subL(GS)], ['G.BPP', GS[0].bPtsR, GS[1].bPtsR, pc, subP(GS)], ['G.BSP', GS[0].bRate, GS[1].bRate, pc, subB(GS)]], true);
     // 세트 세부 결과 (각 세트 아래): S.AV · S.HR · S.5+ · S.BPP · S.BSP
     const setT = X => midT([['S.AV', X[0].avg, X[1].avg, f3], ['S.HR', X[0].inn ? X[0].hr : null, X[1].inn ? X[1].hr : null], ['S.5+', X[0].longR, X[1].longR, pc, subL(X)], ['S.BPP', X[0].bPtsR, X[1].bPtsR, pc, subP(X)], ['S.BSP', X[0].bRate, X[1].bRate, pc, subB(X)]]);
@@ -618,7 +624,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
       h += `<details class="lineup" data-open="lineup" ${S.open.lineup ? 'open' : ''}><summary class="lsum">이번 경기 라인업${obtn}${os.length ? (os.some(o => o.home) ? ' <small>수정함</small>' : os.some(o => o.manual) ? ' <small>직접 넣음</small>' : '') : ' <small>오더 없음</small>'}</summary>${os.length ? `${octl}<table class="lineup"><thead><tr><th class="lp">${nm(0)}</th><th>세트</th><th class="lp r">${nm(1)}</th></tr></thead><tbody>${lrows}</tbody></table>` : '<div class="octl" style="color:var(--sub)">오더 불러오기를 누르면 세트별 선수가 나옵니다. 홈피 오더가 없거나 인터넷이 안 되면 <button class="sbtn" data-omake>✎ 직접 오더 넣기</button></div>'}</details>`;
     }
     S.sets.forEach((st, i) => {
-      const s2 = setScore(st), A = stat(turnsOf(st, 0)), B = stat(turnsOf(st, 1));
+      const s2 = setScore(st), A = statL([st], 0), B = statL([st], 1);
       A.pts = s2[0]; B.pts = s2[1];   // 득점은 진행 중 이닝까지 (에버 등 나머지는 끝난 이닝만)
       const fbT = st.turns[0]; A.fb = st.first === 0 && fbT ? ptsOf(fbT) : null; B.fb = st.first === 1 && fbT ? ptsOf(fbT) : null;
       const res = st.winner != null ? `${nm(st.winner)} 승` : i === si && !over ? '진행 중' : '';
@@ -629,7 +635,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
         <details data-open="r${i}" ${S.open['r' + i] ? 'open' : ''}><summary class="lsum">${st.tb ? '승부치기' : `${i + 1}세트`} 세부 결과</summary><div class="sdet">${setT([A, B])}<div class="sdh">기술 성공률</div>${typeTable(A, B)}</div></details></details>`;
     });
     // 경기 전체
-    const all = [0, 1].map(p => { const o = stat(S.sets.flatMap(st => turnsOf(st, p))); o.pts = S.sets.reduce((a, st) => a + setScore(st)[p], 0); return o; });
+    const all = [0, 1].map(p => { const o = statL(S.sets, p); o.pts = S.sets.reduce((a, st) => a + setScore(st)[p], 0); o.avg = gAvg(p); return o; });   // 에버는 승부치기 빼고
     h += `<details data-open="g" ${S.open.g ? 'open' : ''}><summary class="lsum">경기 전체 기록 <small>세트 ${won[0]} : ${won[1]} · 득점 ${all[0].pts} : ${all[1].pts}</small></summary>
       <div style="padding:0 10px 10px"><div class="stgrid"><div>${statTable(all[0], all[1])}</div><div>${typeTable(all[0], all[1])}</div></div></div></details></div>`;
     box.innerHTML = h;

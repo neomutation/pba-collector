@@ -945,6 +945,7 @@ td.best { font-weight: 800; box-shadow: inset 0 -2px 0 var(--accent); }
 .res.r8, .res.r16, .res.r32, .res.r64, .res.r128, .res.rq { font-weight: 800; }
 .w { color: var(--win); font-weight: 700; } .l { color: var(--lose); font-weight: 700; }
 table.games { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+table.games.gmlog td:nth-child(5) { white-space: normal; } table.games.gmlog td:nth-child(5) > * { white-space: nowrap; } @media (max-width: 1000px) { table.games.gmlog td, table.games.gmlog th { padding-left: 3px; padding-right: 3px; } table.games.gmlog :is(.yr, .ys) { display: none; } }   /* 경기 기록 결과 칸: 칸 폭이 모자라면(절반 화면) 세트 흐름 · 영봉 등 표시를 다음 줄로 */
 table.games td, table.games th { padding: 5px 5px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
 table.games th { color: var(--sub); font-weight: 600; font-size: 11.5px; }
 table.games tr.row { cursor: pointer; }
@@ -1767,6 +1768,23 @@ function avgStreak(gs, k, th) {
   return { best, cur: run };
 }
 // 같은 종목 전체 선수의 최고 연속 기록 (선수마다 가장 긴 것 하나, 긴 순 → 같으면 최근에 세운 순)
+// 한 대회 전 경기 hi 우승: 한 선수 경기 목록 → 우승한 대회(마지막 경기가 결승 승) 중 치른 경기(기권 제외)가 모두 hi 이상인 대회, 최근 순 [{ gs(날짜순), last }]
+function avgWinTours(gs, th) {
+  const by = {}; gs.filter(isPlayed).forEach(g => (by[g.tour] || (by[g.tour] = [])).push(g));
+  return Object.values(by).map(a => a.slice().sort(gameOrd)).map(a => ({ gs: a, last: a[a.length - 1] }))
+    .filter(({ gs: a, last: z }) => (z.round_code === 2 || z.round_raw === '결승') && z.win && a.every(g => avgHit(g, 'hi', th)))
+    .sort((x, y) => String(y.last.date || '').localeCompare(String(x.last.date || '')));
+}
+// 같은 종목 전체 선수: 한 대회 전 경기 hi 우승 횟수 (1회 이상 모두, 많은 순 → 같으면 최근에 세운 순)
+function avgWinTop(L, th) {
+  const ck = `wt|${th.hi}`, C = L.avgSh || (L.avgSh = {});
+  if (!C[ck]) {
+    const by = {}; L.games.forEach(g => (by[g.player] || (by[g.player] = [])).push(g));
+    C[ck] = Object.values(by).map(gs => { const T = avgWinTours(gs, th); return { id: gs[0].player, name: gs[0].player_name, n: T.length, T }; }).filter(x => x.n)
+      .sort((a, b) => b.n - a.n || String(b.T[0].last.date || '').localeCompare(String(a.T[0].last.date || '')));
+  }
+  return C[ck];
+}
 function avgStreakTop(L, k, th) {
   const ck = `st|${k}|${th.hi}`, C = L.avgSh || (L.avgSh = {});
   if (!C[ck]) {
@@ -2333,7 +2351,7 @@ const hideRkBub = () => { rkBub.hidden = true; };
 // 커서 말풍선은 글자(수치 · 순위 · 이름) 위에서만 뜬다: 칸 · 상자의 빈 곳에서는 안 뜸 (모든 말풍선 공통)
 //  글자 밖에서 온 mouseover 는 말풍선 처리기에 안 보내고, 같은 칸 안에서 글자에 들어가고 나갈 때 mouseover / mouseout 을 대신 보낸다
 //  글자가 없는 것(막대 그래프 · 육각형 그림)과 단추 · 타일은 그대로 전체
-const TIP_SEL = '[data-rtip], [data-rkh], [data-bkh], [data-stip], [data-h2hp], [data-tip], [title], [data-rnd], [data-pst], [data-xtt], [data-srk], [data-srkp], [data-snr], [data-tip2], [data-pl], [data-bk], [data-stp], [data-stkw]';
+const TIP_SEL = '[data-rtip], [data-rkh], [data-ashr], [data-bkh], [data-stip], [data-h2hp], [data-tip], [title], [data-rnd], [data-pst], [data-xtt], [data-srk], [data-srkp], [data-snr], [data-tip2], [data-pl], [data-bk], [data-stp], [data-stkw]';
 const tipOwner = t => { const c = t && t.closest && t.closest(TIP_SEL); return c && !c.closest('button, input, select, textarea, label, svg, .tile, .apptabs') && /\S/.test(c.textContent) ? c : null; };
 function onInk(c, x, y) {
   const r = document.caretRangeFromPoint && document.caretRangeFromPoint(x, y); if (!r) return true;
@@ -2361,7 +2379,7 @@ addEventListener('mousemove', e => {
   else if (!ok && inkFor === c) { inkFor = null; inkFire('mouseout', e); }
 }, true);
 // 커서 말풍선도 말풍선을 띄우는 칸이 아닌 곳을 누르면 닫힌다
-document.addEventListener('click', e => { if (touchOnTip(e.target)) return; if (e.target.closest && e.target.closest('[data-stp], [data-stkw], [data-rnd], [data-rkh], [data-tip2], [data-cg], [data-pl], [data-bk], [data-bkh], [data-srk], [data-snr]')) return; hideRkBub(); if (typeof hideTip === 'function') hideTip(); });
+document.addEventListener('click', e => { if (touchOnTip(e.target)) return; if (e.target.closest && e.target.closest('[data-stp], [data-stkw], [data-rnd], [data-rkh], [data-ashr], [data-tip2], [data-cg], [data-pl], [data-bk], [data-bkh], [data-srk], [data-snr]')) return; hideRkBub(); if (typeof hideTip === 'function') hideTip(); });
 addEventListener('scroll', scrollHide(hideRkBub), true); document.addEventListener('mousedown', e => { if (!touchOnTip(e.target)) hideRkBub(); });
 // ── 기록 순위: 같은 종목 선수별 통산(30경기 이상) / 시즌(5경기 이상) 기록 ──────────
 const RANK_MIN = { all: 30, season: 5 };
@@ -3229,7 +3247,34 @@ const rkTable = !rkSeasons.length && !p.prize ? '' : `<div class="tw"><table cla
       const o = e.target.closest('[data-opp]');
       if (o) { closePop(); panes[this.key === 'a' ? 'b' : 'a'].load(o.dataset.opp); }
     });
+    // 칩 팝업 안 순위 칸(2.0+ · 1.0- 등) 커서 말풍선: 그 기간 순위표
+    w.addEventListener('mouseover', e => { const c = e.target.closest('[data-ashr]'); if (!c || c === w._ashr) return; w._ashr = c; const h = this.avgRankBubble(c.dataset.ashr); if (h) showRkBub(c, h); });
+    w.addEventListener('mouseout', e => { const c = e.target.closest('[data-ashr]'); if (c && !c.contains(e.relatedTarget)) { w._ashr = null; hideRkBub(); } });
     document.body.appendChild(w);
+  }
+  // 에버 구간 비율 순위 말풍선 (spec = hi|lo · all|season · 시즌): 맨 위 이 선수, 아래 TOP 20 (hi 는 높을수록 · lo 는 낮을수록 위)
+  avgRankBubble(spec) {
+    const [k, scope, s] = spec.split('|'), L = this.league, d = this.data; if (!L || !d) return '';
+    const th = avgTh(d.player.type), season = s ? +s : null, me = d.player.id;
+    if (k === 'T') {   // 한 대회 전 경기 hi 우승 횟수 순위 (자격 없이 1회 이상 전원)
+      const wt = avgWinTop(L, th), rk = n => 1 + wt.filter(x => x.n > n).length;
+      // 오른쪽 = 그 우승 대회들 중 가장 높은 대회 에버(총득점 ÷ 총이닝)와 그 대회
+      const bestH = x => { const b = x.T.map(t => { const inn = sum(t.gs, g => g.inn); return { v: inn ? sum(t.gs, g => g.pts) / inn : 0, z: t.last }; }).sort((a, c) => c.v - a.v)[0];
+        return `${f3(b.v)} <span style="color:var(--sub);font-weight:500">${esc(seasonLabel(b.z.season))} ${esc(tourShort(b.z.seq))}</span>`; };
+      const row = (x, cls = '') => `<tr class="${cls}${x.id === me ? ' mine' : ''}"><td>${rk(x.n)}</td><td>${esc(x.name)}</td><td>${x.n}회</td><td>${bestH(x)}</td></tr>`;
+      const mine = wt.find(x => x.id === me);
+      return `<div class="rkh0">통산 한 대회 전 경기 ${th.hl} 우승 순위 <small>${wt.length}명 · 오른쪽 = 그중 최고 대회 에버</small></div><table>${mine ? row(mine, 'me') : `<tr class="me"><td colspan="4">${esc(d.player.name)} · 기록 없음</td></tr>`}${wt.map(x => row(x)).join('')}</table>`;
+    }
+    avgShareRank(L, k, scope, season, me, th);
+    const X = L.avgSh[`${k}|${th.hi}|${scope === 'all' ? 'all' : season}`]; if (!X) return '';
+    const nm = L._nm || (L._nm = (() => { const m = {}; L.games.forEach(g => { m[g.player] = g.player_name; }); return m; })());
+    const better = (a, b) => k === 'hi' ? a > b : a < b, list = Object.entries(X.sh).sort((a, b) => k === 'hi' ? b[1] - a[1] : a[1] - b[1]);
+    const rk = v => 1 + list.filter(([, y]) => better(y, v)).length;
+    const row = ([id, v], cls = '') => `<tr class="${cls}${id === me ? ' mine' : ''}"><td>${rk(v)}</td><td>${esc(nm[id] || id)}</td><td>${pct(v)}</td></tr>`;
+    const mine = list.find(([id]) => id === me);
+    const top = mine ? row(mine, 'me') : `<tr class="me"><td colspan="3">${esc(d.player.name)} · ${RANK_MIN[scope]}경기 미만</td></tr>`;
+    const label = scope === 'all' ? '통산' : `${seasonLabel(season)} 시즌`;
+    return `<div class="rkh0">${label} ${k === 'hi' ? th.hl : th.ll} 비율 순위 <small>${RANK_MIN[scope]}경기 이상 ${list.length}명${k === 'lo' ? ' · 적을수록 위' : ''}</small></div><table>${top}${list.slice(0, 20).map(x => row(x)).join('')}</table>`;
   }
   // 웰컴톱랭킹 팝업 아래: 리그 전체 최다 수상자, 최고 에버, 에버 구간별·라운드별 비율
   // 입상 기록 '결승' 키워드: 이 선수 결승 승률(선승 방식별) · 준결승 1 · 2경기를 이기고 올라간 결승의 우승 비율 + 같은 종목 전체 결승의 준결승 1 · 2경기 승자 우승 비율
@@ -3358,7 +3403,7 @@ const rkTable = !rkSeasons.length && !p.prize ? '' : `<div class="tw"><table cla
     if (key === 'avg20' || key === 'avg10') {
       const k = key === 'avg20' ? 'hi' : 'lo', ss = ordS([...new Set(games.map(g => g.season))]);
       const L = this.league, pid = this.data.player.id, th = avgTh(this.data.player.type);
-      const lgc = (scope, s2) => { if (!L) return ['', '']; const x = avgShareRank(L, k, scope, s2, pid, th); return [x.avg != null ? pct(x.avg) : '–', x.rank ? `<b>${x.rank}위</b><span class="s">${x.of}명 중</span>` : `<span class="s">${RANK_MIN[scope]}경기 미만</span>`]; };
+      const lgc = (scope, s2) => { if (!L) return ['', '']; const x = avgShareRank(L, k, scope, s2, pid, th), sp = `data-ashr="${k}|${scope}|${s2 || ''}"`; return [x.avg != null ? pct(x.avg) : '–', x.rank ? `<span ${sp}><b>${x.rank}위</b><span class="s">${x.of}명 중</span></span>` : `<span ${sp}><span class="s">${RANK_MIN[scope]}경기 미만</span></span>`]; };
       const line = (lab, gs, scope, s2) => { const n = gs.filter(isPlayed).length, c = avgPick(gs, k, th).length; return [lab, `<b>${pct(n ? c / n : null)}</b>`, `${c}회 / ${n}경기`, ...lgc(scope, s2)]; };
       const pick = avgPick(games, k, th).slice().reverse().slice(0, 15);
       // 연속 기록 (hi 만): 이 선수 통산 · 시즌별 최고 연속 + 같은 종목 전체 선수 최고 연속 TOP5
@@ -3370,10 +3415,19 @@ const rkTable = !rkSeasons.length && !p.prize ? '' : `<div class="tw"><table cla
         (top ? `<div class="subhead">전체 선수 최고 연속 ${th.hl} <small>(${this.data.player.type || ''} 통산${meSk.best.n ? ` · ${esc(this.data.player.name)} ${myRk}위` : ''})</small></div>` +
           tbl(['#', '선수', '연속', '기간'], top.slice(0, 5).map((x, i) => [`${1 + top.filter(y => y.best.n > x.best.n).length}`, x.id === pid ? `<b>${esc(x.name)}</b>` : esc(x.name), `<b>${x.best.n}경기</b>`,
             `${gw(x.best.from).replace(/<span[^]*$/, '')} ~ ${gw(x.best.to).replace(/<span[^]*$/, '')}<span class="s">${esc(x.best.from.date || '')} ~ ${esc(x.best.to.date || '')}${x.cur === x.best.n ? ' · 진행 중' : ''}</span>`])) : '');
+      // 한 대회 전 경기 hi (hi 만): 우승한 대회 중 치른 경기(기권 제외)가 모두 기준 이상인 대회. 머리 '있음 · N회 · M위' 에 커서 = 전체 순위 말풍선
+      const allTour = k !== 'hi' ? '' : (() => {
+        const hit = avgWinTours(games, th), wt = L ? avgWinTop(L, th) : null, my = wt ? wt.find(x => x.id === pid) : null;
+        const rkTxt = my ? ` · ${1 + wt.filter(x => x.n > my.n).length}위` : '';
+        const head = `<div class="subhead">한 대회 전 경기 ${th.hl} 우승 <small><span data-ashr="T|all|">${hit.length ? `<b style="color:var(--win)">있음 · ${hit.length}회${rkTxt}</b>` : '없음'}${wt ? `<span class="s"> (전체 ${wt.length}명)</span>` : ''}</span></small></div>`;
+        if (!hit.length) return head;
+        return head + tbl(['대회', '경기', '대회 에버', '최저 에버', '결승'], hit.map(({ gs }) => { const z = gs[gs.length - 1], pt = sum(gs, g => g.pts), inn = sum(gs, g => g.inn);
+          return [`${esc(seasonLabel(z.season))} ${esc(tourShort(z.seq))}<span class="s">${esc(gs[0].date || '')} ~ ${esc(z.date || '')}</span>`, `<b>${gs.length}경기</b><span class="s">${gs.filter(g => g.win).length}승 ${gs.filter(g => !g.win).length}패</span>`, `<b>${f3(inn ? pt / inn : null)}</b>`, f3(Math.min(...gs.map(g => g.avg))), `${vs(z)} <span class="w">승 ${sc(z)}</span>`]; }));
+      })();
       return tbl(['시즌', '비율', '횟수', '전 선수 평균', `순위${k === 'lo' ? ' <small>(적을수록 위)</small>' : ''}`], [line('<b>통산</b>', games, 'all'), ...ss.map(s2 => line(seasonLabel(s2), games.filter(g => g.season === s2), 'season', s2))]) +
         (L ? '' : '<div class="note">리그 평균 계산 중… (잠시 뒤 다시 열면 보입니다)</div>') +
-        streak + `<div class="subhead">해당 경기 (최근 ${pick.length}경기)</div>` + tbl(['에버', '대회', '상대', '결과'], pick.map(g => [`<b>${f3(g.avg)}</b>`, `${esc(seasonLabel(g.season))} ${esc(tourShort(g.seq))} ${esc(roundName(g))}<span class="s">${esc(g.date || '')}</span>`, vs(g), `<span class="${g.win ? 'w' : 'l'}">${g.win ? '승' : '패'} ${sc(g)}</span>`])) +
-        `<div class="note">한 경기 에버리지 ${k === 'hi' ? th.ht : th.lt}인 경기 비율 (1:1 경기 기록, 기권 경기 제외${this.data.player.type === 'LPBA' ? ', LPBA 기준 1.0+ · 0.7-' : ''}).${k === 'hi' ? ' 연속 = 날짜순으로 끊기지 않고 이어진 경기 수 (기권 경기는 건너뜀).' : ''} 전 선수 평균 = 같은 종목 모든 경기를 합친 비율, 순위 = 통산 ${RANK_MIN.all}경기 · 시즌 ${RANK_MIN.season}경기 이상 선수 중 (같으면 같은 순위).</div>`;
+        allTour + streak + `<div class="subhead">해당 경기 (최근 ${pick.length}경기)</div>` + tbl(['에버', '대회', '상대', '결과'], pick.map(g => [`<b>${f3(g.avg)}</b>`, `${esc(seasonLabel(g.season))} ${esc(tourShort(g.seq))} ${esc(roundName(g))}<span class="s">${esc(g.date || '')}</span>`, vs(g), `<span class="${g.win ? 'w' : 'l'}">${g.win ? '승' : '패'} ${sc(g)}</span>`])) +
+        `<div class="note">한 경기 에버리지 ${k === 'hi' ? th.ht : th.lt}인 경기 비율 (1:1 경기 기록, 기권 경기 제외${this.data.player.type === 'LPBA' ? ', LPBA 기준 1.0+ · 0.7-' : ''}).${k === 'hi' ? ' 연속 = 날짜순으로 끊기지 않고 이어진 경기 수 (기권 경기는 건너뜀). 한 대회 전 경기 우승 = 우승한 대회 중 치른 경기(기권 제외)가 모두 기준 이상인 대회, 순위는 같은 종목 전체 선수 중 (최소 횟수 없음).' : ''} 전 선수 평균 = 같은 종목 모든 경기를 합친 비율, 순위 = 통산 ${RANK_MIN.all}경기 · 시즌 ${RANK_MIN.season}경기 이상 선수 중 (같으면 같은 순위).</div>`;
     }
     // 묶은 칸 팝업: 시즌(최근 → 과거) 줄마다 두 항목을 나란히, 맨 위 통산
     if (key === 'winset' || key === 'bankfb') {
@@ -3660,7 +3714,7 @@ const rkTable = !rkSeasons.length && !p.prize ? '' : `<div class="tw"><table cla
       const c = calc(bySeason(s)), fs = this.data.forfeits.filter(g => g.season === s);
       const ffs = ffText(fs.filter(g => g.win).length, fs.filter(g => !g.win).length);
       return `<details class="seasonblk" ${s === Math.max(...seasons) ? 'open' : ''}><summary>${seasonLabel(s)} 시즌 · ${c.win}승 ${c.lose}패${ffs ? ` (${ffs})` : ''} · 에버 ${f3(c.avg)}</summary>
-        <table class="games"><thead><tr><th>날짜</th><th>투어</th><th>라운드</th><th>상대</th><th>결과</th><th>에버</th><th>HR</th></tr></thead><tbody>${gs.map(g => gameRow(g)).join('')}</tbody></table></details>`;
+        <table class="games gmlog"><thead><tr><th>날짜</th><th>투어</th><th>라운드</th><th>상대</th><th>결과</th><th>에버</th><th>HR</th></tr></thead><tbody>${gs.map(g => gameRow(g)).join('')}</tbody></table></details>`;
     }).join('');
   }
 }
@@ -3890,15 +3944,17 @@ function setsHtml(g, oppSets) {
 }
 function gameRow(g, h2h) {
   const t = `${seasonLabel(g.season)} ${tourShort(g.seq)}`;
+  // 날짜 연도 · 투어 시즌은 span 으로 감싼다: 시즌별 경기 기록(.gmlog)은 좁은 화면에서 숨김 (시즌 묶음 머리에 이미 있음)
+  const dH = esc(g.date || '').replace(/^(\d{4}-)/, '<span class="yr">$1</span>'), tH = `<span class="ys">${esc(seasonLabel(g.season))} </span>${esc(tourShort(g.seq))}`;
   // 기권 경기: 스코어·에버 없이 기권승/기권패만 (기록 계산에는 안 들어감)
-  if (isForfeit(g)) return `<tr class="ff"><td>${esc(g.date || '')}</td><td title="${esc(g.tour_name)}">${esc(t)}</td><td>${esc(roundName(g))}</td>
+  if (isForfeit(g)) return `<tr class="ff"><td>${dH}</td><td title="${esc(g.tour_name)}">${tH}</td><td>${esc(roundName(g))}</td>
     <td>${h2h ? '' : `<span class="opp" data-opp="${esc(g.opp)}">${esc(g.opp_name)}</span>`}</td>
     <td><span class="${g.win ? 'w' : 'l'}">${g.win ? '기권승' : '기권패'}</span><span class="tag">기록 제외</span></td><td></td><td></td></tr>`;
   const score = g.single ? (g.sets[0] ? `${g.sets[0].pts}점` : '') : `${g.sw}:${g.sl}`;
   // 세트 승패 순서: 승승패패패 (승부치기는 괄호)
   const seqTxt = g.single ? '' : ' <span class="seq">' + g.sets.map(s => `<span class="${s.win ? 'w' : 'l'}">${s.win ? '승' : '패'}</span>`).join('') +
     (g.tiebreak ? `(<span class="${g.tiebreak.win ? 'w' : 'l'}">${g.tiebreak.win ? '승' : '패'}</span>)` : '') + '</span>';
-  return `<tr class="row"><td>${esc(g.date || '')}</td><td title="${esc(g.tour_name)}">${esc(t)}</td><td>${esc(roundName(g))}</td>
+  return `<tr class="row"><td>${dH}</td><td title="${esc(g.tour_name)}">${tH}</td><td>${esc(roundName(g))}</td>
     <td>${h2h ? '' : `<span class="ball ${esc(g.ball || '')}"></span> <span class="opp" data-opp="${esc(g.opp)}">${esc(g.opp_name)}</span>`}</td>
     <td><span class="${g.win ? 'w' : 'l'}">${g.win ? '승' : '패'}</span> ${score}${seqTxt}${g.single ? '<span class="tag">25점</span>' : ''}${g.shutout ? '<span class="tag">영봉</span>' : ''}${g.tiebreak ? '<span class="tag">승부치기</span>' : ''}</td>
     <td>${f3(g.avg)}${h2h && g.opp_avg != null ? ` : ${f3(g.opp_avg)}` : ''}</td><td>${g.hr ?? ''}${h2h && g.opp_hr != null ? ` : ${g.opp_hr}` : ''}</td></tr>
