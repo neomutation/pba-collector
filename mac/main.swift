@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var updating = false
     var sheetWindow: NSWindow?
     var bcWindow: NSWindow?
+    var drawWindow: NSWindow?   // 대진 현황 별도 창 (주소에 drawwin)
     var sheetOnTop = false
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -186,35 +187,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     // 방송 요약도 같은 방식의 별도 창 (주소에 bcwin)
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         let isBC = action.request.url?.query?.contains("bcwin") == true
-        if let w = isBC ? bcWindow : sheetWindow { w.makeKeyAndOrderFront(nil); return nil }
+        let isDraw = action.request.url?.query?.contains("drawwin") == true
+        if let w = isDraw ? drawWindow : isBC ? bcWindow : sheetWindow { w.makeKeyAndOrderFront(nil); return nil }
         let v = WKWebView(frame: .zero, configuration: configuration)
         v.navigationDelegate = self
         v.uiDelegate = self
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: isBC ? 1280 : 1180, height: isBC ? 900 : 820),
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: isDraw ? 1300 : isBC ? 1280 : 1180, height: isDraw || isBC ? 900 : 820),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false
-        w.title = isBC ? "방송 요약" : "경기 기록지"
+        w.title = isDraw ? "대진 현황" : isBC ? "방송 요약" : "경기 기록지"
         w.contentView = v
-        w.level = !isBC && sheetOnTop ? .floating : .normal
+        w.level = !isBC && !isDraw && sheetOnTop ? .floating : .normal
         // 보통 창처럼 Mission Control 로 다른 데스크탑에 옮기고, 초록 단추로 전용 전체 화면도 쓸 수 있게
         w.collectionBehavior = [.managed, .participatesInCycle, .fullScreenPrimary]
-        let name = isBC ? "PBABroadcast" : "PBASheet"
+        let name = isDraw ? "PBADraw" : isBC ? "PBABroadcast" : "PBASheet"
         w.setFrameAutosaveName(name)
         if !w.setFrameUsingName(name) { w.center() }
         w.delegate = self
         w.makeKeyAndOrderFront(nil)
         w.makeFirstResponder(v)
-        if isBC { bcWindow = w } else { sheetWindow = w }
+        if isDraw { drawWindow = w } else if isBC { bcWindow = w } else { sheetWindow = w }
         return v
     }
     func webViewDidClose(_ webView: WKWebView) {
         if webView.window === sheetWindow { sheetWindow?.close() }
         if webView.window === bcWindow { bcWindow?.close() }
+        if webView.window === drawWindow { drawWindow?.close() }
     }
     func windowWillClose(_ note: Notification) {
-        guard let w = note.object as? NSWindow, w === sheetWindow || w === bcWindow else { return }
+        guard let w = note.object as? NSWindow, w === sheetWindow || w === bcWindow || w === drawWindow else { return }
         (w.contentView as? WKWebView)?.loadHTMLString("", baseURL: nil)   // 페이지를 내려 '창 닫힘'이 기록되게
-        if w === sheetWindow { sheetWindow = nil } else { bcWindow = nil }
+        if w === sheetWindow { sheetWindow = nil } else if w === drawWindow { drawWindow = nil } else { bcWindow = nil }
     }
     // 창 배치: 기록지 버튼에서 온다
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
@@ -228,11 +231,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             return
         }
         if cmd.hasPrefix("cap:") { capture(m.webView ?? web, String(cmd.dropFirst(4))); return }
+        if cmd == "capbegin" { capParts = []; return }
+        if cmd.hasPrefix("cappart:") { capturePart(m.webView ?? web, String(cmd.dropFirst(8))); return }
+        if cmd.hasPrefix("capend:") { captureEnd(m.webView ?? web, String(cmd.dropFirst(7))); return }
+        if cmd.hasPrefix("capsave:") { captureSave(m.webView ?? web, String(cmd.dropFirst(8))); return }
+        if cmd.hasPrefix("savetext:") {   // 'savetext:폴더|파일이름\n내용' → 대진 데이터 폴더에 글자 파일
+            let body = String(cmd.dropFirst(9)), nl = body.firstIndex(of: "\n") ?? body.endIndex
+            let head = body[..<nl].split(separator: "|", maxSplits: 1).map(String.init)
+            let text = nl < body.endIndex ? String(body[body.index(after: nl)...]) : ""
+            let ok = head.count == 2 && writeDraw(head[0], head[1], Data(text.utf8))
+            (m.webView ?? web).evaluateJavaScript("window.pbaTextDone && pbaTextDone(\(ok))")
+            return
+        }
+        if cmd == "autostart" { autoRun(true); return }
+        if cmd == "autoend" { autoRun(false); return }
         if cmd.hasPrefix("pdf:") || cmd.hasPrefix("share:") { exportPDF(m.webView ?? web, share: cmd.hasPrefix("share:"), name: String(cmd.split(separator: ":", maxSplits: 1).last ?? "방송요약")); return }
         switch cmd {
         case "tile": tileBoth()
         case "focus": sheetWindow?.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         case "bcfocus": bcWindow?.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        case "drawfocus": drawWindow?.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         case "left": half(sheetWindow, left: true)
         case "right": half(sheetWindow, left: false)
         case "full": sheetWindow?.toggleFullScreen(nil)
@@ -252,24 +270,106 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         wv.takeSnapshot(with: cfg) { img, _ in
             var ok = false
             if let img = img, let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) {
-                let rep = NSBitmapImageRep(cgImage: cg)
-                rep.size = img.size                     // 레티나 해상도 그대로, 붙여 넣으면 화면에서 본 크기로
-                if let png = rep.representation(using: .png, properties: [:]) {
-                    let pb = NSPasteboard.general
-                    pb.clearContents()
-                    pb.setData(png, forType: .png)
-                    if let tiff = rep.tiffRepresentation { pb.setData(tiff, forType: .tiff) }
-                    ok = true
-                    let dir = URL(fileURLWithPath: "/Users/당구/캡쳐")
-                    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                    let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd"   // 파일 이름: 날짜 선수 항목.png
-                    var url = dir.appendingPathComponent("\(df.string(from: Date())) \(label).png"), n = 2
-                    while FileManager.default.fileExists(atPath: url.path) { url = dir.appendingPathComponent("\(df.string(from: Date())) \(label) \(n).png"); n += 1 }
-                    if (try? png.write(to: url)) == nil { ok = false }
-                }
+                ok = self.saveCapture(cg, size: img.size, label: label)
             }
             wv.evaluateJavaScript("window.pbaCapDone && pbaCapDone(\(ok))")
         }
+    }
+    // 화면보다 긴 항목: 화면이 조금씩 스크롤하며 'cappart:x,y,w,h,화면폭' 으로 한 조각씩 보내고, 'capend:이름' 에서 위아래로 이어 붙인다
+    var capParts: [(CGImage, NSSize)] = []
+    func capturePart(_ wv: WKWebView, _ arg: String) {
+        let v = arg.split(separator: ",").compactMap { Double($0) }
+        guard v.count == 5, v[4] > 0 else { wv.evaluateJavaScript("window.pbaCapPart && pbaCapPart(false)"); return }
+        let k = Double(wv.bounds.width) / v[4]
+        let cfg = WKSnapshotConfiguration()
+        cfg.rect = NSRect(x: v[0] * k, y: v[1] * k, width: v[2] * k, height: v[3] * k)
+        cfg.afterScreenUpdates = true
+        wv.takeSnapshot(with: cfg) { img, _ in
+            var ok = false
+            if let img = img, let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) { self.capParts.append((cg, img.size)); ok = true }
+            wv.evaluateJavaScript("window.pbaCapPart && pbaCapPart(\(ok))")
+        }
+    }
+    func captureEnd(_ wv: WKWebView, _ name: String) {
+        let parts = capParts; capParts = []
+        let label = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        var ok = false
+        if !parts.isEmpty {
+            let W = parts.map { $0.0.width }.max() ?? 0, H = parts.reduce(0) { $0 + $1.0.height }
+            let wPt = parts.map { $0.1.width }.max() ?? 0, hPt = parts.reduce(0) { $0 + $1.1.height }
+            if let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                var y = H   // CGContext 는 아래가 0: 첫 조각을 맨 위에
+                for (img, _) in parts { y -= img.height; ctx.draw(img, in: CGRect(x: 0, y: y, width: img.width, height: img.height)) }
+                if let cg = ctx.makeImage() { ok = saveCapture(cg, size: NSSize(width: wPt, height: hPt), label: label) }
+            }
+        }
+        wv.evaluateJavaScript("window.pbaCapDone && pbaCapDone(\(ok))")
+    }
+    // 대진 데이터 (밤 자동 저장, autodraw.js): /Users/당구/대진 데이터/<폴더>/ 에 저장하고 구글 드라이브 동기화 폴더 '내 드라이브/대진 데이터/<폴더>/' 에도 복사
+    func drawDirs(_ sub: String) -> [URL] {
+        let clean = sub.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        var dirs = [URL(fileURLWithPath: "/Users/당구/대진 데이터").appendingPathComponent(clean)]
+        let cs = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/CloudStorage")
+        if let g = (try? FileManager.default.contentsOfDirectory(atPath: cs.path))?.sorted().first(where: { $0.hasPrefix("GoogleDrive-") }) {
+            dirs.append(cs.appendingPathComponent(g).appendingPathComponent("내 드라이브/대진 데이터").appendingPathComponent(clean))
+        }
+        return dirs
+    }
+    func writeDraw(_ sub: String, _ name: String, _ data: Data) -> Bool {
+        let file = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        var ok = true
+        for (i, d) in drawDirs(sub).enumerated() {
+            try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+            let w = (try? data.write(to: d.appendingPathComponent(file))) != nil
+            if i == 0 { ok = w }   // 드라이브 복사가 안 돼도(동기화 앱 꺼짐 등) 맥 폴더에 저장되면 성공
+        }
+        return ok
+    }
+    // 'capsave:폴더|파일이름.png' — 조각(cappart)을 이어 붙여 대진 데이터 폴더에 (클립보드는 건드리지 않음)
+    func captureSave(_ wv: WKWebView, _ arg: String) {
+        let parts = capParts; capParts = []
+        let a = arg.split(separator: "|", maxSplits: 1).map(String.init)
+        var ok = false
+        if a.count == 2, !parts.isEmpty {
+            let W = parts.map { $0.0.width }.max() ?? 0, H = parts.reduce(0) { $0 + $1.0.height }
+            let wPt = parts.map { $0.1.width }.max() ?? 0, hPt = parts.reduce(0) { $0 + $1.1.height }
+            if let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                var y = H
+                for (img, _) in parts { y -= img.height; ctx.draw(img, in: CGRect(x: 0, y: y, width: img.width, height: img.height)) }
+                if let cg = ctx.makeImage() {
+                    let rep = NSBitmapImageRep(cgImage: cg); rep.size = NSSize(width: wPt, height: hPt)
+                    if let png = rep.representation(using: .png, properties: [:]) { ok = writeDraw(a[0], a[1], png) }
+                }
+            }
+        }
+        wv.evaluateJavaScript("window.pbaCapDone && pbaCapDone(\(ok))")
+    }
+    // 밤 자동 저장 중에는 화면 · 잠자기를 막고 본 창을 앞에 둔다 (가려지면 화면이 멈춰 캡쳐가 안 됨)
+    var autoActivity: NSObjectProtocol?
+    func autoRun(_ on: Bool) {
+        if on {
+            if autoActivity == nil { autoActivity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleDisplaySleepDisabled, .idleSystemSleepDisabled], reason: "대진 데이터 저장") }
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.orderFrontRegardless()
+        } else if let a = autoActivity { ProcessInfo.processInfo.endActivity(a); autoActivity = nil }
+    }
+    // 그림 → 클립보드 + /Users/당구/캡쳐/'날짜 이름.png'
+    func saveCapture(_ cg: CGImage, size: NSSize, label: String) -> Bool {
+        let rep = NSBitmapImageRep(cgImage: cg)
+        rep.size = size                     // 레티나 해상도 그대로, 붙여 넣으면 화면에서 본 크기로
+        guard let png = rep.representation(using: .png, properties: [:]) else { return false }
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setData(png, forType: .png)
+        if let tiff = rep.tiffRepresentation { pb.setData(tiff, forType: .tiff) }
+        let dir = URL(fileURLWithPath: "/Users/당구/캡쳐")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd"   // 파일 이름: 날짜 선수 항목.png
+        var url = dir.appendingPathComponent("\(df.string(from: Date())) \(label).png"), n = 2
+        while FileManager.default.fileExists(atPath: url.path) { url = dir.appendingPathComponent("\(df.string(from: Date())) \(label) \(n).png"); n += 1 }
+        return (try? png.write(to: url)) != nil
     }
     func exportPDF(_ wv: WKWebView, share: Bool, name: String) {
         wv.evaluateJavaScript("window.pbaPdfAck && pbaPdfAck()")

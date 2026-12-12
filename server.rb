@@ -374,6 +374,54 @@ srv.mount_proc('/api/live') do |req, res|
   out[:team] = req.query['team'] == '0' ? [] : (Live.team rescue [])
   json.(res, out)
 end
+# ── 대진 현황 (draw.js): 진행 중(없으면 가장 최근) PBA · LPBA 투어의 홈피 '대진표' 일정 + 진행 중 경기. 끝난 경기는 화면이 DB(league)에서 채운다 ──
+#  /api/draw → { tours: [{ code, type, season, name, status, sched: [{ no, round, date, time, sets, players: [{ code, name }] }], live: [...] }] }  1분 캐시
+draw_cache = {}
+DRAW_ROUND = ->(s) { s = s.to_s; s == '결승' ? 2 : s =~ /준결승|4강/ ? 4 : s =~ /(\d+)강/ ? $1.to_i : s == 'Q' ? 256 : nil }
+draw_sched = lambda do |code|
+  jar = File.join(ROOT, 'tmp', "draw_cookie_#{Process.pid}_#{Thread.current.object_id}_#{code}.txt")   # 동시에 받을 때 쿠키가 섞이지 않게 요청마다 따로
+  base = 'https://pba.billiboard.co.kr/mob/contest_new'
+  curl = ->(url, ref) { out, = Open3.capture2('curl', '-sL', '--max-time', '20', '-c', jar, '-b', jar, '-A', 'Mozilla/5.0', '-e', ref, url); out.force_encoding('utf-8') }
+  curl.("#{base}/admin/contest_schedule.asp?TourCode=#{code}", "#{base}/admin/")   # 쿠키 (없으면 목록이 빈 채로 온다)
+  list, round = [], nil
+  (1..5).each do |pg|
+    html = curl.("#{base}/code_behind/contest_schedule.asp?TourCode=#{code}&sel_GameType=&iPage=#{pg}&txt_Search=", "#{base}/admin/contest_schedule.asp?TourCode=#{code}")
+    break if html.strip.empty?
+    html.split('<div class="set_box">')[1..-1].to_a.each do |chunk|
+      d = Nokogiri::HTML('<div>' + chunk)
+      round = Live.clean(d.at_css('.tit_round strong')&.text).then { |x| x.empty? ? round : x }
+      codes = chunk[/comGameResultSet\([^)]*'(M\d+)',\s*'(M\d+)'\)/] ? [$1, $2] : []
+      names = d.css('ul.win_lost_block01 > li').map { |li| Live.clean(li.at_css('.t_name')&.text) }.reject { |x| x.empty? || x == 'Player' }
+      next if names.size < 2
+      dd = Live.clean(d.at_css('.d_day')&.text)
+      list << { no: Live.clean(d.at_css('.no_order')&.text)[/\d+/]&.to_i, round: round, rc: DRAW_ROUND.(round),
+                date: dd[/\d{4}-\d\d-\d\d/], time: dd[/\d{1,2}:\d\d/], sets: d.css('.t_set').map { |x| x.text[/\d+/] }.compact.first&.to_i,
+                players: names.first(2).each_with_index.map { |n, i| { code: codes[i], name: n } } }
+    end
+  end
+  File.delete(jar) rescue nil
+  list
+end
+srv.mount_proc('/api/draw') do |_req, res|
+  require 'nokogiri'
+  hit = draw_cache[:all]
+  if hit && Time.now - hit[0] < 60
+    json.(res, hit[1]); next
+  end
+  all = JSON.parse(File.read(File.join(ROOT, 'data', 'tours.json'))) rescue []
+  tours = %w[PBA LPBA].map do |ty|
+    mine = all.select { |t| t['type'] == ty }
+    mine.find { |t| t['status'] == '진행중' } || mine.max_by { |t| t['start'].to_s }
+  end.compact
+  live = (Live.individual(tours.select { |t| t['status'] == '진행중' }) rescue [])
+  out = { at: Time.now.strftime('%H:%M:%S'), tours: tours.map do |t|
+    sched = (draw_sched.(t['code']) rescue [])
+    t.slice('code', 'type', 'season', 'name', 'status', 'start').merge(sched: sched,
+      live: live.select { |m| m[:tour] == t['code'] }.map { |m| { no: m[:no], round: m[:round], rc: DRAW_ROUND.(m[:round]), players: m[:players].map { |p| p.slice(:code, :name, :sets) } } })
+  end }
+  draw_cache[:all] = [Time.now, out] if out[:tours].any? { |t| t[:sched].any? || t[:live].any? }   # 비어 있으면(홈피 일시 오류일 수 있음) 다음 요청 때 다시
+  json.(res, out)
+end
 # ── 팀리그 (data/team.db): 화면이 한 번에 전부 받아서 계산한다 ──
 TEAM_DB = File.join(ROOT, 'data', 'team.db')
 team_cache = {}

@@ -2351,7 +2351,7 @@ const hideRkBub = () => { rkBub.hidden = true; };
 // 커서 말풍선은 글자(수치 · 순위 · 이름) 위에서만 뜬다: 칸 · 상자의 빈 곳에서는 안 뜸 (모든 말풍선 공통)
 //  글자 밖에서 온 mouseover 는 말풍선 처리기에 안 보내고, 같은 칸 안에서 글자에 들어가고 나갈 때 mouseover / mouseout 을 대신 보낸다
 //  글자가 없는 것(막대 그래프 · 육각형 그림)과 단추 · 타일은 그대로 전체
-const TIP_SEL = '[data-rtip], [data-rkh], [data-ashr], [data-bkh], [data-stip], [data-h2hp], [data-tip], [title], [data-rnd], [data-pst], [data-xtt], [data-srk], [data-srkp], [data-snr], [data-tip2], [data-pl], [data-bk], [data-stp], [data-stkw]';
+const TIP_SEL = '[data-irk], [data-rtip], [data-rkh], [data-ashr], [data-bkh], [data-stip], [data-h2hp], [data-tip], [title], [data-rnd], [data-pst], [data-xtt], [data-srk], [data-srkp], [data-snr], [data-tip2], [data-pl], [data-bk], [data-stp], [data-stkw]';
 const tipOwner = t => { const c = t && t.closest && t.closest(TIP_SEL); return c && !c.closest('button, input, select, textarea, label, svg, .tile, .apptabs') && /\S/.test(c.textContent) ? c : null; };
 function onInk(c, x, y) {
   const r = document.caretRangeFromPoint && document.caretRangeFromPoint(x, y); if (!r) return true;
@@ -2379,7 +2379,7 @@ addEventListener('mousemove', e => {
   else if (!ok && inkFor === c) { inkFor = null; inkFire('mouseout', e); }
 }, true);
 // 커서 말풍선도 말풍선을 띄우는 칸이 아닌 곳을 누르면 닫힌다
-document.addEventListener('click', e => { if (touchOnTip(e.target)) return; if (e.target.closest && e.target.closest('[data-stp], [data-stkw], [data-rnd], [data-rkh], [data-ashr], [data-tip2], [data-cg], [data-pl], [data-bk], [data-bkh], [data-srk], [data-snr]')) return; hideRkBub(); if (typeof hideTip === 'function') hideTip(); });
+document.addEventListener('click', e => { if (touchOnTip(e.target)) return; if (e.target.closest && e.target.closest('[data-irk], [data-stp], [data-stkw], [data-rnd], [data-rkh], [data-ashr], [data-tip2], [data-cg], [data-pl], [data-bk], [data-bkh], [data-srk], [data-snr]')) return; hideRkBub(); if (typeof hideTip === 'function') hideTip(); });
 addEventListener('scroll', scrollHide(hideRkBub), true); document.addEventListener('mousedown', e => { if (!touchOnTip(e.target)) hideRkBub(); });
 // ── 기록 순위: 같은 종목 선수별 통산(30경기 이상) / 시즌(5경기 이상) 기록 ──────────
 const RANK_MIN = { all: 30, season: 5 };
@@ -2448,11 +2448,31 @@ function itemRanks(L, scope, season, kind = 'set') {
   });
   return (C[ck] = out);
 }
-const rankTag = (rk, of, unit, rule = '') => `<span class="irk${rk === 1 ? ' r1y' : ''}" title="${esc(`${of}${unit} 중 ${rk}위${rule ? ' · ' + rule : ''}`)}">${rk}위</span>`;
+const rankTag = (rk, of, unit, rule = '', spec = '') => `<span class="irk${rk === 1 ? ' r1y' : ''}" ${spec ? `data-irk="${esc(spec)}"` : `title="${esc(`${of}${unit} 중 ${rk}위${rule ? ' · ' + rule : ''}`)}"`}>${rk}위</span>`;
+// 뱅킹 · 초구 칩 순위 말풍선: 같은 보기(통산 · 시즌 · 대회, 합 · 세 · 단) 선수 TOP20 + 내 줄. spec = 리그번호|키|범위|시즌(대회)|종류|선수
+const IRK_L = [];
+function irkBubble(spec) {
+  const [li, key, scope, season0, kind, pid] = spec.split('|'), L = IRK_L[+li]; if (!L || !ITEM_N[key]) return '';
+  const season = scope === 'all' ? null : scope === 'season' ? +season0 : season0;
+  const def = [...ROWS.bank, ...ROWS.fb].find(r => r[0] === key) || [key, key, pct, ''], [, name, fmt, desc] = def, cnt = ITEM_N[key], min = ITEM_MIN[scope];
+  const xs = rankTable(L, scope, season, kind, scope !== 'tour').filter(x => cnt(x.o) >= min && x.o[key] != null).sort((a, b) => b.o[key] - a.o[key] || cnt(b.o) - cnt(a.o));
+  const rkOf = x => 1 + xs.filter(y => y.o[key] > x.o[key]).length, i = xs.findIndex(x => x.id === pid);
+  const sub = o => key === 'fb3' ? `${o.fbN}회 중` : `${cnt(o)}회`;
+  const row = (x, cls = '') => `<tr class="${cls}${x.id === pid ? ' mine' : ''}"><td>${rkOf(x)}</td><td>${esc(x.name)}</td><td>${fmt(x.o[key])} <small style="color:var(--sub);font-weight:500">${sub(x.o)}</small></td></tr>`;
+  const tg = scope === 'tour' ? L.games.find(g => g.tour === season) : null;
+  const where = scope === 'all' ? '통산' : scope === 'season' ? `${seasonLabel(season)} 시즌` : tg ? `${seasonLabel(tg.season)} ${tourShort(tg.seq)}` : '대회';
+  const kn = kind === 'set' ? ' 세트제' : kind === 'single' ? ' 25점 단판' : '';
+  const rule = `${scope === 'tour' ? '' : `${rankMin(kind)[scope]}경기 · `}${min}번 이상 ${xs.length}명`;
+  const me = i >= 0 ? row(xs[i], 'me') : '<tr class="me"><td colspan="3">순위 기준 미달</td></tr>';
+  return `<div class="rkh0">${where}${kn} ${esc(name)} 순위 <small>${rule}</small></div>${desc ? `<div class="rsub">${esc(desc)}</div>` : ''}<table>${me}${xs.slice(0, 20).map(x => row(x)).join('')}</table>`;
+}
+document.addEventListener('mouseover', e => { const c = e.target.closest && e.target.closest('[data-irk]'); if (!c) return; const h = irkBubble(c.dataset.irk); if (h) showRkBub(c, h); });
+document.addEventListener('mouseout', e => { const c = e.target.closest && e.target.closest('[data-irk]'); if (c && !c.contains(e.relatedTarget)) hideRkBub(); });
 function itemRankTag(L, pid, key, scope, season, kind = 'set') {
   if (!L || !ITEM_N[key]) return '';
   const r = itemRanks(L, scope, season, kind)[key], rk = r.by[pid];
-  return rk ? rankTag(rk, r.of, '명', `${scope === 'tour' ? '' : `${rankMin(kind)[scope]}경기 · `}해당 항목 ${ITEM_MIN[scope]}번 이상`) : '';
+  let li = IRK_L.indexOf(L); if (li < 0) li = IRK_L.push(L) - 1;
+  return rk ? rankTag(rk, r.of, '명', '', `${li}|${key}|${scope}|${season == null ? '' : season}|${kind}|${pid}`) : '';
 }
 // ── 리그 평균 (같은 종목·같은 시즌 전체 선수 기록을 합친 값) ──────────
 const leagueCache = {};
@@ -4196,9 +4216,6 @@ function talkingPoints(A, B, h2h, L) {
   for (const d of [A, B]) {
     const n = d.player.name, c = calc(d.games.filter(g => g.season === cur)), all = calc(d.games);
     const titles = d.results.filter(r => r.result === '1').length;
-    const sets = d.games.filter(g => !g.single);
-    let streak = 0; for (let i = sets.length - 1; i >= 0; i--) { if (sets[i].win === sets[sets.length - 1].win) streak++; else break; }
-    const lastWin = sets.length && sets[sets.length - 1].win;
     const live = d.tours.find(t => t.status !== '종료' && d.games.some(g => g.tour === t.code));
     const liveG = live ? d.games.filter(g => g.tour === live.code) : [];
     // 선수 줄은 항목마다 한 줄 (키워드 '이름 항목' → 2분할 칸에서는 이름을 빼고 항목만 보인다, bcPtsHtml)
@@ -4206,10 +4223,9 @@ function talkingPoints(A, B, h2h, L) {
     pts.push(`${nk('시즌')} ${c.win}승 ${c.lose}패${c.winRate != null ? ` · 승률 ${pct(c.winRate)}${rk('season', 'winRate', c.winRate)}` : ''}`);
     pts.push(`${nk('에버')} ${f3(c.avg)}${rk('season', 'avg', c.avg)}${L && L.season[cur] ? `<small> (리그 ${f3(L.season[cur].avg)})</small>` : ''}`);
     if (titles) pts.push(`${nk('우승')} 통산 ${titles}회`);
-    if (streak >= 3) pts.push(`${nk('흐름')} <b>${streak}연${lastWin ? '승' : '패'}</b>`);
     if (liveG.length) {
-      const allWin = liveG.every(g => g.win);
-      pts.push(`${nk('이번 대회')} ${allWin ? `${roundName(liveG[0])}~${roundName(liveG[liveG.length - 1])} <b>전승</b>` : liveG.map(g => `${roundName(g)} ${g.win ? '승' : '패'}`).join(' · ')}`);
+      // 전승은 넣지 않는다 (지기 전까지는 다 이긴 것). 월드챔피언십 조별리그처럼 지고도 올라온 경우만
+      if (!liveG.every(g => g.win)) pts.push(`${nk('이번 대회')} ${liveG.map(g => `${roundName(g)} ${g.win ? '승' : '패'}`).join(' · ')}`);
     }
     // 강점: 이번 시즌(경기가 적으면 통산) 리그 평균보다 많이 앞서는 지표 2개
     const base = c.games >= 8 ? c : all, Lb = L && (c.games >= 8 ? L.season[cur] : L.all);
@@ -4681,7 +4697,7 @@ function rcpBody(area) {
   const sel = rcpGet(area).map(k => rcpAll(area).find(x => x.k === k)).filter(Boolean);
   return sel.length ? RCP[area].table(sel.map(x => x.row)) : '<div class="note" style="padding:10px 14px">위 <b>🧩 맞춤요약 만들기</b> 버튼으로 비교할 항목을 고르고 <b>설정 저장</b>을 누르세요. 고른 순서대로 여기에 모입니다.</div>';
 }
-const rcpSection = area => `<section class="bcsec rcpsec" data-rcpsec="${area}"><h3><span class="n">2</span>맞춤요약<small>내가 고른 항목만 · 고른 순서대로</small></h3><div class="rcpbody">${rcpBody(area)}</div></section>`;
+const rcpSection = area => `<section class="bcsec rcpsec" data-rcpsec="${area}"><h3><span class="n">2</span>맞춤요약${BCCAP}<small>내가 고른 항목만 · 고른 순서대로</small></h3><div class="rcpbody">${rcpBody(area)}</div></section>`;
 // 고르기 · 빼기 · 열기: 패널과 ② 표만 그 자리에서 바꾼다 (방송 요약 전체를 다시 그리지 않아 스크롤 그대로)
 function rcpRefresh(area, inner = true) {
   document.querySelectorAll(`[data-rcp="${area}"]`).forEach(w => {
@@ -4860,7 +4876,7 @@ function applyFolds(root) {
 //  왼쪽 기준 칸은 CSS(th.lab · .games 첫 칸 sticky left)
 const HEAD_SCROLLERS = '.pane, #bc, #tbc, #board .bbody, #sheet .sbody, .popbody';
 function stickHeads(sc) {
-  if (!sc || document.body.classList.contains('pdfmode')) return;
+  if (!sc || document.body.classList.contains('pdfmode') || document.body.classList.contains('capfull')) return;   // capfull: 긴 항목을 나눠 찍는 중(capture.js) — 머리줄이 따라와 내용을 덮지 않게
   const r = sc.getBoundingClientRect(); if (!r.height) return;
   let top = r.top;
   sc.querySelectorAll('.search, .card.tilecard, .bctop').forEach(e => {
@@ -4917,7 +4933,7 @@ async function checkMeta() {
   // 화면이 보이는 동안(앱 사용 중)에는 서버에 알려서, 서버가 30초마다 끝난 경기를 확인해 빠른 업데이트를 하게 한다
   if (!document.hidden) api('/api/active').catch(() => {});
   const m = await api('/api/meta').catch(() => null);
-  if (!m) return;
+  if (!m || window.__autoBusy) return;   // 밤 대진 데이터 저장 중(autodraw.js)에는 다시 불러오지 않는다 (끝나고 다음 확인 때)
   // 화면 파일이 바뀌었으면 새 화면으로 다시 불러온다 (보던 선수·팀은 주소에 남아 있어 그대로 열림)
   if (uiAt && m.ui && m.ui !== uiAt) { location.reload(); return; }
   uiAt = m.ui;
@@ -5191,7 +5207,7 @@ async function indivBrief(m) {
     const hh = gs.filter(g => g.opp === o.code);
     if (hh.length) { const w = hh.filter(g => g.win).length; bits.push(`상대 ${w}승 ${hh.length - w}패`); }
     const tg = gs.filter(g => g.tour === m.tour);
-    if (tg.length) bits.push(tg.every(g => g.win) ? `대회 ${roundName(tg[0])}~${roundName(tg[tg.length - 1])} 전승` : `대회 ${tg.map(g => `${roundName(g)} ${g.win ? '승' : '패'}`).join(' · ')}`);
+    if (tg.length && !tg.every(g => g.win)) bits.push(`대회 ${tg.map(g => `${roundName(g)} ${g.win ? '승' : '패'}`).join(' · ')}`);
     pts.push(`${kw(esc(p.name))} ${bits.join(' · ')}`);
   }
   // 세트 포인트 근접
@@ -5246,6 +5262,8 @@ document.querySelector('.apptabs').addEventListener('click', e => { const b = e.
 <script src="sheet.js"></script>
 <script src="board.js"></script>
 <script src="capture.js"></script>
+<script src="draw.js"></script>
+<script src="autodraw.js"></script>
 <script>setApp(new URLSearchParams(location.hash.slice(1)).get('app') || localStorageGet('app') || 'indiv');
 if (BCWIN) { document.body.classList.add('bcwin'); document.title = '방송 요약'; bcWinShow(); }</script>
 </body>

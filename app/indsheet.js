@@ -10,11 +10,21 @@
   const addX = (m, k, s) => { const o = m[k] || (m[k] = { w: 0, n: 0, p: 0, i: 0, fbN: 0, fbH: 0 }); add(o, s.win); o.p += s.pts || 0; o.i += s.inn || 0; if (s.first && s.first_ball != null) { o.fbN++; if (s.first_ball > 0) o.fbH++; } };
   const blank = () => ({ st: {}, tr: {}, sq: {}, gsq: {}, no: {}, gs: {}, gtr: {}, fbSt: {}, game: z(), set: z(), fst: z(), snd: z(), fb: z(), fbN: 0, fbP: 0, fbM: 0, fbOk: z(), fbMiss: z(), fb3: z(),
     ofbOk: z(), ofbMiss: z(), al3: z(), tie: z(), keep: z(), back: z(), cl: z(), bank: z(), wh: z(), ye: z(), pts: 0, inn: 0, recent: [], tb: tbNew(), tbSq: {}, tbWh: z(), tbYe: z(), sh: 0, sa: 0, tfb: z(), tfbOk: z(), tfbMiss: z(), tofbOk: z(), tofbMiss: z() });
-  const FB_KEYS = new Set(['fb', 'avg', 'multi', 'fbOk', 'fbMiss', 'fb3', 'ofbOk', 'ofbMiss', 'al3']), FB_MIN = [5, 20];
+  const FB_KEYS = new Set(['fb', 'avg', 'multi', 'fbOk', 'fbMiss', 'fb3', 'ofbOk', 'ofbMiss', 'al3']), FB_MIN = [3, 5];   // 선수 화면 뱅킹 · 초구 칩 순위(ITEM_MIN)와 같은 횟수
   const rt = x => x && x.n ? x.w / x.n : null, cn = x => x ? x.n : 0;
-  const rankIn = (pool, me, sc, val, cnt, mins = [3, 5]) => { const mv = me ? val(me[sc]) : null; if (mv == null) return ''; const min = sc === 's' ? mins[0] : mins[1]; return `${1 + pool.filter(x => x !== me && cnt(x[sc]) >= min && val(x[sc]) != null && val(x[sc]) > mv).length}위`; };
+  // 순위 자격 = 선수 화면 순위와 같게: 경기 수(rankMin: 시즌 5 · 통산 30경기, 단판 보기 통산 20) + 그 항목 횟수(mins). 본인도 자격이 안 되면 순위 없음
+  //  승부치기 칩(noG)은 경기 수를 보지 않는다 (순위 창 승부치기 순위와 같은 기준)
+  let noG = false;
+  const gOk = (x, sc) => noG || typeof rankMin !== 'function' || (x[sc] && x[sc].game ? x[sc].game.n : 0) >= rankMin(kind)[sc === 's' ? 'season' : 'all'];
+  const qual = (x, sc, cnt, min, val) => x && x[sc] && cnt(x[sc]) >= min && val(x[sc]) != null && gOk(x, sc);
+  const rankIn = (pool, me, sc, val, cnt, mins = [3, 5]) => { const min = sc === 's' ? mins[0] : mins[1]; if (!qual(me, sc, cnt, min, val)) return ''; const mv = val(me[sc]); return `${1 + pool.filter(x => x !== me && qual(x, sc, cnt, min, val) && val(x[sc]) > mv).length}위`; };
   const rk2 = (D, me, val, cnt, mins) => ['s', 'a'].map(sc => rankIn(D.pool, me, sc, val, cnt, mins));
   const UI = () => window.TeamApp && TeamApp.sheetUI;
+  // 순위가 보이는 칩 · 줄 = 커서 말풍선(data-stip)으로 이번 시즌 · 통산 TOP20 (topTip)
+  const tipOn = (h, tip) => h.replace(/<span class="(ti xt|frw)/, m => `<span data-stip="${esc(tip)}" ${m.slice(6)}`);
+  // 초구 성공률 · 다득률은 성공/시도 (fr), 승률은 승-패
+  const frS = x => x && x.n ? `${pct(x.w / x.n)} <small>${x.w}/${x.n}</small>` : '–';
+  const wrTip = (D, me, l, f, mins, fr = false) => topTip(D, me, l, x => rt(f(x)), x => (fr ? frS : wlS)(f(x)), x => cn(f(x)), mins);
 
   let kind = 'sum';
   const wcOld = g => typeof wcGroupOld === 'function' && wcGroupOld(g);
@@ -26,12 +36,13 @@
     const cg = all.filter(g => g.season === cur).reduce((m, g) => !m || String(g.date) > String(m.date) ? g : m, null), curTour = cg ? cg.tour : null;   // 이번 대회 = 이번 시즌 가장 최근 경기의 대회
     const E = {}, byName = {}, last = {}, lg = { fst: z(), after: {} };   // lg = 리그 전체 승부치기: 선공 승률 · 선공 초구 n점 뒤 후공 승률 (선공 쪽 기록으로 한 번씩)
     gs.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(g => {
-      const e = E[g.player] || (E[g.player] = { id: g.player, name: g.player_name, s: blank(), a: blank(), h2h: {}, tourFb: z() });
+      const e = E[g.player] || (E[g.player] = { id: g.player, name: g.player_name, s: blank(), a: blank(), h2h: {}, tourFb: z(), tourBank: z() });
       if (!last[g.player_name] || g.season >= last[g.player_name]) { byName[g.player_name] = g.player; last[g.player_name] = g.season; }
       const og = idx[`${g.tour}|${g.round_code}|${g.opp}|${g.player}`], T = g.target || Math.max(g.sw, g.sl), xs = g.season === cur ? [e.s, e.a] : [e.a];
       const hx = e.h2h[g.opp] || (e.h2h[g.opp] = { s: { w: 0, sw: 0, n: 0 }, a: { w: 0, sw: 0, n: 0 } });
       (g.season === cur ? [hx.s, hx.a] : [hx.a]).forEach(h => { h.n++; if (g.win) h.w++; h.sw += g.sw || 0; });
       xs.forEach(x => { add(x.game, g.win); if (g.ball === 'ㅎ' || g.ball === 'ㄴ') { add(x.bank, g.ball === 'ㅎ'); add(g.ball === 'ㅎ' ? x.wh : x.ye, g.win); } });
+      if ((g.ball === 'ㅎ' || g.ball === 'ㄴ') && g.tour === curTour) add(e.tourBank, g.ball === 'ㅎ');   // 이번 대회 뱅킹 (성공/시도)
       e.a.recent.push(g); if (g.season === cur) e.s.recent.push(g);
       // 승부치기 초구: 내가 선공 = 초구 성공률 · 초성/초실 승률, 후공 = 상대 초구(상대 쪽 기록) 성공/실패 뒤 승률
       //  일반 초구 성공률 · 다득률 · 에버에도 승부치기 초구를 넣는다 (초성 · 초실 · 초3+ 승률, 스코어별 초구는 세트만)
@@ -83,7 +94,7 @@
   function brief(names, type, hideBank) {
     const D = get(type); if (!D) return null;
     const M = names.map(n => who(D, n)); if (!M[0] || !M[1]) return null;
-    const tipT = (l, f, val, cnt, me) => { const rk = rk2(D, me, val, cnt); return `<div class="rkh0">${esc(l)}</div><table class="rdtip"><tr><td>이번 시즌</td><td><b>${f(me.s)}</b> ${rk[0] ? `(${rk[0]})` : ''}</td></tr><tr><td>통산</td><td><b>${f(me.a)}</b> ${rk[1] ? `(${rk[1]})` : ''}</td></tr></table>`; };
+    const tipT = (l, f, val, cnt, me) => topTip(D, me, l, val, f, cnt);
     const wl = x => x.n ? `${x.w}-${x.n - x.w}` : '–';
     const met = (me, l, k, f = x => x && x.n ? pct(x.w / x.n) : '–', val = x => rt(x[k]), cnt = x => cn(x[k]), sub = x => x[k] && x[k].n ? wl(x[k]) : '') => {
       const r = rk2(D, me, val, cnt)[0];
@@ -117,7 +128,7 @@
     const D = get(type), me = who(D, name); if (!me) return '';
     const n = a + b, no = n + 1, r = x => x && x.n ? `${Math.round(x.w / x.n * 100)}%` : '–', d = x => x && x.n ? `${x.w}-${x.n - x.w}` : '';
     const line = (l, m, kk, cls = '', lab = '') => { const s = me.s[m][kk], A = me.a[m][kk], rk = rk2(D, me, x => rt(x[m][kk]), x => cn(x[m][kk]));
-      return `<span class="tfl${cls}">${lab || `<small>${l}</small>`}<b>${r(s)}${rk[0] ? `<small class="rkn">(${rk[0]})</small>` : ''}</b><small>${d(s)}</small><em>(${r(A)}${rk[1] ? `<small class="rkn">(${rk[1]})</small>` : ''}</em><small>${d(A)}<em class="frp">)</em></small></span>`; };
+      return `<span class="tfl${cls}" data-stip="${esc(wrTip(D, me, l, x => x[m][kk]))}">${lab || `<small>${l}</small>`}<b>${r(s)}${rk[0] ? `<small class="rkn">(${rk[0]})</small>` : ''}</b><small>${d(s)}</small><em>(${r(A)}${rk[1] ? `<small class="rkn">(${rk[1]})</small>` : ''}</em><small>${d(A)}<em class="frp">)</em></small></span>`; };
     if (!n) return '';
     const head = btn && seq.length > 1 ? `<small class="flb${open ? ' on' : ''}" data-flt="${btn}">${a}:${b} 게임 승률 <span class="dni"></span></small>` : '';
     const br = seq.length > 1 ? line(seqH(seq), 'gsq', `${T}|${seq}`, ' tfx now') : '';
@@ -127,7 +138,7 @@
   function state(name, type, T, a, b, seq, ny, btn, open) {
     const D = get(type), me = who(D, name); if (!me) return '';
     const no = a + b + 1;
-    const row = (l, m, k, lab = '', cls = '') => frRow(l, me.s[m][k], me.a[m][k], rk2(D, me, x => rt(x[m][k]), x => cn(x[m][k])), ny, lab, cls);
+    const row = (l, m, k, lab = '', cls = '') => tipOn(frRow(l, me.s[m][k], me.a[m][k], rk2(D, me, x => rt(x[m][k]), x => cn(x[m][k])), ny, lab, cls), wrTip(D, me, l, x => x[m][k]));
     const lab = btn && seq.length > 1 ? `<small class="flb${open ? ' on' : ''}" data-flt="${btn}">${no}세트 승률 <span class="dni"></span></small>` : '';
     return `<div class="frg${open ? ' open' : ''}">` + row(`${no}세트 승률`, 'no', `${T}|${no}`, lab) + (a + b ? row(`${a}:${b} 세트 승률`, 'st', `${T}|${a}:${b}`)
       + (seq.length > 1 ? row(seqH(seq), 'sq', `${T}|${seq}`, '', ' frx now') : '') : '') + '</div>';
@@ -135,27 +146,27 @@
   // ── 이름 아랫줄 3: ① 경기 시작 = 뱅킹 승률 ② 선공 = 초구 묶음 · 초구 뒤 승률 ③ 후공 = 상대 초구 뒤 승률 ──
   function bankInfo(name, type) {
     const D = get(type), me = who(D, name), U = UI(); if (!me || !U) return '';
-    return U.xtHead(`뱅킹 ${esc(me.name)}`) + U.xtChip('뱅킹 승률', me.s.bank, me.a.bank, true, rk2(D, me, x => rt(x.bank), x => cn(x.bank)));
+    return U.xtHead(`뱅킹 ${esc(me.name)}`) + tipOn(U.xtChip('뱅킹 승률', me.s.bank, me.a.bank, true, rk2(D, me, x => rt(x.bank), x => cn(x.bank)), '', { lab: '대회', x: me.tourBank, cnt: true }), wrTip(D, me, '뱅킹 승률', x => x.bank));
   }
   //  sc = 지금 세트 스코어 'a:b', seq = 지금까지 세트 결과 순서, T = 선승 세트 수 → 'a:b 초구 성공률' 아래 '패승' 줄 (3세트부터)
   function firstInfo(name, type, ny, sc, p, seq, T) {
     const D = get(type), me = who(D, name), U = UI(); if (!me || !U) return '';
-    const c = (l, k) => U.xtChip(l, me.s[k], me.a[k], ny, rk2(D, me, x => rt(x[k]), x => cn(x[k]), FB_KEYS.has(k) ? FB_MIN : undefined));
+    const c = (l, k) => { const mn = FB_KEYS.has(k) ? FB_MIN : undefined; return tipOn(U.xtChip(l, me.s[k], me.a[k], ny, rk2(D, me, x => rt(x[k]), x => cn(x[k]), mn)), wrTip(D, me, l, x => x[k], mn)); };
     const avgV = x => x.fbN ? f3(x.fbP / x.fbN) : '–', avgR = rk2(D, me, x => x.fbN ? x.fbP / x.fbN : null, x => x.fbN, FB_MIN);
     const multi = x => ({ w: x.fbM, n: x.fbN });
-    const sk = `${T}|${sc}`, scChip = sc ? U.xtChip(`${sc} 초구 성공률`, me.s.fbSt[sk], me.a.fbSt[sk], ny, rk2(D, me, x => rt(x.fbSt[sk]), x => cn(x.fbSt[sk]))) : '';
+    const sk = `${T}|${sc}`, scChip = sc ? tipOn(U.xtChip(`${sc} 초구 성공률`, me.s.fbSt[sk], me.a.fbSt[sk], ny, rk2(D, me, x => rt(x.fbSt[sk]), x => cn(x.fbSt[sk]))), wrTip(D, me, `${sc} 초구 성공률`, x => x.fbSt[sk], undefined, true)) : '';
     const pk = seq && seq.length > 1 ? `${T}|${seq}` : '';
     const fbX = x => x && x.fbN ? { w: x.fbH, n: x.fbN } : null;
-    const pathChip = pk ? U.xtChip(seqH(seq), fbX(me.s.sq[pk]), fbX(me.a.sq[pk]), ny, rk2(D, me, x => rt(fbX(x.sq[pk])), x => x.sq[pk] ? x.sq[pk].fbN : 0)).replace('<span class="ti xt', '<span class="ti xt fbp') : '';
-    const fbChip = U.xtChip('초구 성공률', me.s.fb, me.a.fb, ny, rk2(D, me, x => rt(x.fb), x => cn(x.fb), FB_MIN), '', { lab: '대회', x: me.tourFb, cnt: true });   // 이번 대회는 성공/시도 횟수
+    const pathChip = pk ? tipOn(U.xtChip(seqH(seq), fbX(me.s.sq[pk]), fbX(me.a.sq[pk]), ny, rk2(D, me, x => rt(fbX(x.sq[pk])), x => x.sq[pk] ? x.sq[pk].fbN : 0)), topTip(D, me, `${seqH(seq)} 뒤 초구 성공률`, x => rt(fbX(x.sq[pk])), x => frS(fbX(x.sq[pk])), x => x.sq[pk] ? x.sq[pk].fbN : 0)).replace('<span class="ti xt', '<span class="ti xt fbp') : '';
+    const fbChip = tipOn(U.xtChip('초구 성공률', me.s.fb, me.a.fb, ny, rk2(D, me, x => rt(x.fb), x => cn(x.fb), FB_MIN), '', { lab: '대회', x: me.tourFb, cnt: true }), wrTip(D, me, '초구 성공률', x => x.fb, FB_MIN, true));   // 이번 대회는 성공/시도 횟수
     return U.grp([fbChip, scChip, pathChip,
-      `<span class="ti xt${ny ? ' ny' : ''}"><small>초구 에버</small><b>${U.xtVal(avgV(me.s), avgV(me.a), avgR)}</b><i>${me.s.fbN} / ${me.a.fbN}회</i></span>`,
-      U.xtChip('초구 다득률', multi(me.s), multi(me.a), ny, rk2(D, me, x => rt(multi(x)), x => x.fbN, FB_MIN))], 'gfb', 'gfb' + p)
+      `<span class="ti xt${ny ? ' ny' : ''}" data-stip="${esc(topTip(D, me, '초구 에버', x => x.fbN ? x.fbP / x.fbN : null, x => x.fbN ? `${f3(x.fbP / x.fbN)} <small>${x.fbP}/${x.fbN}</small>` : '–', x => x.fbN, FB_MIN))}"><small>초구 에버</small><b>${U.xtVal(avgV(me.s), avgV(me.a), avgR)}</b><i>${me.s.fbN} / ${me.a.fbN}회</i></span>`,
+      tipOn(U.xtChip('초구 다득률', multi(me.s), multi(me.a), ny, rk2(D, me, x => rt(multi(x)), x => x.fbN, FB_MIN)), topTip(D, me, '초구 다득률', x => rt(multi(x)), x => frS(multi(x)), x => x.fbN, FB_MIN))], 'gfb', 'gfb' + p)
       + U.grp([c('초성 승률', 'fbOk'), c('초실 승률', 'fbMiss'), c('초3+ 승률', 'fb3'), c('선공 세트 승률', 'fst')], 'gwr', 'gwr' + p);
   }
   function secondInfo(name, type, ny, p) {
     const D = get(type), me = who(D, name), U = UI(); if (!me || !U) return '';
-    const c = (l, k) => U.xtChip(l, me.s[k], me.a[k], ny, rk2(D, me, x => rt(x[k]), x => cn(x[k]), FB_KEYS.has(k) ? FB_MIN : undefined));
+    const c = (l, k) => { const mn = FB_KEYS.has(k) ? FB_MIN : undefined; return tipOn(U.xtChip(l, me.s[k], me.a[k], ny, rk2(D, me, x => rt(x[k]), x => cn(x[k]), mn)), wrTip(D, me, l, x => x[k], mn)); };
     return U.grp([c('상대 초성 승률', 'ofbOk'), c('상대 초실 승률', 'ofbMiss'), c('초3+ 허용 승률', 'al3'), c('후공 세트 승률', 'snd')], 'gwr', 'gwr' + p);
   }
   // ── 이닝 위 라이브 정보 { ratio, state }: 우세 · 박빙 · 열세 비율 (지금 상황 강조) + 지금 상황 승률 · 클러치 승률 ── (팀 sheetTiming 과 같은 모양, 끝내기 장타 줄 없음)
@@ -189,11 +200,11 @@
   // ── 승부치기 순위 말풍선: 이번 시즌 · 통산 TOP20 (팀리그 칩 말풍선과 같은 모양). val = 값(높은 순), txt = 표에 보일 값, cnt · mins = 순위 자격(횟수, 기본 시즌 3 · 통산 5) ──
   //  내 순위는 rk2 처럼 자격과 상관없이 (기록만 있으면) 다른 선수 중 몇 위
   function topTip(D, me, label, val, txt, cnt, mins = [3, 5]) {
-    const col = (sc, min) => { const has = me[sc] && cnt(me[sc]) && val(me[sc]) != null;
-      const L = D.pool.filter(x => x !== me && cnt(x[sc]) >= min && val(x[sc]) != null), all = (has ? L.concat([me]) : L).sort((x, y) => val(y[sc]) - val(x[sc]));
+    const col = (sc, min) => { const has = qual(me, sc, cnt, min, val);
+      const L = D.pool.filter(x => x !== me && qual(x, sc, cnt, min, val)), all = (has ? L.concat([me]) : L).sort((x, y) => val(y[sc]) - val(x[sc]));
       const rkOf = x => 1 + all.filter(y => y !== x && val(y[sc]) > val(x[sc])).length;
       const row = (x, cls = '') => `<tr class="${cls}${x === me ? ' mine' : ''}"><td>${rkOf(x)}</td><td>${esc(x.name)}</td><td>${txt(x[sc])}</td></tr>`;
-      return `<div><div class="rsub">${sc === 's' ? '이번 시즌' : '통산'} TOP20 <small>${min}번 이상 ${L.length}명</small></div><table>${has ? row(me, 'me') : `<tr class="me"><td colspan="3">${esc(me.name)} · 기록 없음</td></tr>`}${all.slice(0, 20).map(x => row(x)).join('')}</table></div>`; };
+      return `<div><div class="rsub">${sc === 's' ? '이번 시즌' : '통산'} TOP20 <small>${noG ? '' : `${rankMin(kind)[sc === 's' ? 'season' : 'all']}경기 · `}${min}번 이상 ${all.length}명</small></div><table>${has ? row(me, 'me') : `<tr class="me"><td>–</td><td>${esc(me.name)}</td><td>${me[sc] && cnt(me[sc]) && val(me[sc]) != null ? `${txt(me[sc])} · 기준 미달` : '기록 없음'}</td></tr>`}${all.slice(0, 20).map(x => row(x)).join('')}</table></div>`; };
     return `<div class="rkh0">${esc(me.name)} ${label} <small>높은 순</small></div><div class="cols">${col('s', mins[0]) + col('a', mins[1])}</div>`;
   }
   const wlS = x => x && x.n ? `${pct(x.w / x.n)} <small>${x.w}-${x.n - x.w}</small>` : '–';
@@ -248,5 +259,6 @@
     if (fb == null) return D.lg.fst.n ? D.lg.fst.w / D.lg.fst.n : null;
     const x = D.lg.after[Math.min(fb, 5)]; return x && x.n ? 1 - x.w / x.n : null;
   }
-  window.IndSheet = { setKind, load, get, brief, flow, state, bankInfo, firstInfo, secondInfo, timing, tbInfo, tbFlow, tbState, tbProb, perfectNo };
+  const tbRun = fn => (...a) => { noG = true; try { return fn(...a); } finally { noG = false; } };
+  window.IndSheet = { setKind, load, get, brief, flow, state, bankInfo, firstInfo, secondInfo, timing, tbInfo: tbRun(tbInfo), tbFlow: tbRun(tbFlow), tbState: tbRun(tbState), tbProb, perfectNo };
 })();

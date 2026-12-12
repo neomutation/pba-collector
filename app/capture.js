@@ -4,7 +4,8 @@
 //   ⌘1 / ⌘2  지금 보이는 1번 / 2번 선수(팀) 영역 전체
 //   ⌘A  지금 앱 화면 전체   입력칸에서는 원래 전체 선택
 //   찍은 그림은 /Users/당구/캡쳐 폴더에도 PNG 로 저장 (맥 앱이 저장)
-//   방송 요약(본 창 · 새 창 모두): 위쪽 '📷 캡쳐' = 보이는 요약 전체, 칸 제목 옆 📷 = 그 칸 (칸 맨 위로 올린 뒤 찍음)
+//   방송 요약(본 창 · 새 창 모두): 위쪽 '📷 캡쳐' = 보이는 요약 전체, 칸 제목 옆 📷 = 그 칸 전체
+//   ⌘C · 📷 칸은 화면보다 길어도 위아래 안 잘리게 스크롤하며 나눠 찍어 이어 붙인다 (⌘1·⌘2·⌘A · 위쪽 캡쳐는 보이는 화면만)
 (() => {
   if (!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.pba)) return;
   document.body.classList.add('cancap');
@@ -70,15 +71,93 @@
   const nameOf = (el, item) => [whoOf(el), item || itemOf(el)].filter(Boolean).join(' ');
 
   let busy = false;
-  const shoot = (rc, label, fname) => {   // fname: 저장 파일 이름 (당구/캡쳐 폴더, 앞에 날짜)
+  const shoot = (rc, label, fname, after) => {   // after: 끝나면(성공 · 실패 · 시간 초과) 한 번   // fname: 저장 파일 이름 (당구/캡쳐 폴더, 앞에 날짜)
     if (!rc) { say('찍을 영역이 화면에 없습니다'); return; }
     if (busy) return; busy = true;
     if (tip) tip.hidden = true;
     document.body.classList.add('capshot');   // 마우스 올림 표시가 그림에 찍히지 않게
-    window.pbaCapDone = ok => { busy = false; document.body.classList.remove('capshot'); say(ok ? `📋 ${label} 복사 · 캡쳐 폴더에 저장됨` : '캡쳐하지 못했습니다', ok ? rc : null); };
+    const cb = window.pbaCapDone = ok => { if (cb.fired) return; cb.fired = true; if (after) after(); busy = false; document.body.classList.remove('capshot'); say(ok ? `📋 ${label} 복사 · 캡쳐 폴더에 저장됨` : '캡쳐하지 못했습니다', ok ? rc : null); };
     requestAnimationFrame(() => webkit.messageHandlers.pba.postMessage(`cap:${[rc.l, rc.t, rc.w, rc.h, innerWidth].map(v => Math.round(v * 100) / 100).join(',')}|${fname || label}`));
-    setTimeout(() => { if (busy) window.pbaCapDone(false); }, 4000);
+    setTimeout(() => cb(false), 4000);   // 앞 캡쳐의 시간 초과가 다음 캡쳐를 끝내지 않게 자기 함수만
   };
+
+  // 항목 전체 찍기: 화면보다 긴 항목도 위아래 안 잘리게 — 스크롤 칸을 조금씩 내리며 조각을 찍고 맥 앱이 이어 붙인다
+  //  찍는 동안 스크롤 칸 안의 '붙어 다니는 머리줄'(sticky)은 제자리로 돌려 내용을 덮지 않게 한다 (끝나면 원래대로)
+  const scrollerOf = el => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 2) return p;
+    }
+    return document.scrollingElement;
+  };
+  // 그림이 바뀔 때까지 기다림 (창이 가려져 requestAnimationFrame 이 멈춰도 0.25초 뒤엔 넘어간다)
+  const frame = () => new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 250); });
+  //  to = { dir, file }: 밤 자동 저장(autodraw.js) — 한 장이어도 조각 방식으로 찍어 '대진 데이터/폴더' 에 저장 (클립보드 · 캡쳐 폴더 안 씀)
+  async function shootFull(el, label, fname, to) {
+    if (!el || el === document.body) { shoot(visRect(document.documentElement), label, fname); return; }
+    if (busy) return;
+    const sc = scrollerOf(el), isDoc = sc === document.scrollingElement;
+    const sticky = [];
+    (isDoc ? document.body : sc).querySelectorAll('*').forEach(n => { if (getComputedStyle(n).position === 'sticky' && !n.contains(el)) { sticky.push([n, n.style.position]); n.style.position = 'static'; } });
+    // 스크롤하면 따라 내려오는 표 머리줄(index.html stickHeads, transform)도 찍는 동안은 제자리에
+    document.body.classList.add('capfull');
+    (isDoc ? document : sc).querySelectorAll('table[data-hdy]').forEach(t => { t.dataset.hdy = 0; t.classList.remove('hfloat'); if (t.tHead) t.tHead.querySelectorAll('th, td').forEach(c => { c.style.transform = ''; }); });
+    const y0 = sc.scrollTop;
+    const restore = () => { sticky.forEach(([n, p]) => { n.style.position = p; }); document.body.classList.remove('capfull'); sc.scrollTop = y0; if (typeof stickHeads === 'function') stickHeads(isDoc ? null : sc); };
+    // 스크롤 칸이 화면에 보이는 범위 (다른 스크롤 칸 · 화면 밖은 잘라냄)
+    const view = () => {
+      let t = 0, b = innerHeight, l = 0, r = innerWidth;
+      for (let p = isDoc ? null : sc; p && p !== document.body; p = p.parentElement) {
+        const s = getComputedStyle(p); if (p !== sc && !/(auto|scroll|hidden)/.test(s.overflow + s.overflowY)) continue;
+        const q = p.getBoundingClientRect(); t = Math.max(t, q.top); b = Math.min(b, q.bottom); l = Math.max(l, q.left); r = Math.min(r, q.right);
+      }
+      return { t, b, l, r };
+    };
+    await frame();
+    let R = el.getBoundingClientRect(), V = view();
+    const H = R.height;
+    // 한 화면에 다 들어가면 한 장
+    if (!to && H <= V.b - V.t) {
+      if (R.top < V.t || R.bottom > V.b) { sc.scrollTop += R.top - V.t - Math.max(0, (V.b - V.t - H) / 2); await frame(); }
+      const rc = visRect(el);
+      if (!rc) { restore(); shoot(null); return; }
+      shoot(rc, label, fname, restore);
+      return;
+    }
+    busy = true; if (tip) tip.hidden = true;
+    document.body.classList.add('capshot');
+    const finish = (ok, rc) => { busy = false; document.body.classList.remove('capshot'); restore(); if (to) { to.done && to.done(ok); return; } say(ok ? `📋 ${label} 복사 · 캡쳐 폴더에 저장됨` : '캡쳐하지 못했습니다', ok ? rc : null); };
+    const part = rc => new Promise(res => {
+      window.pbaCapPart = res;
+      webkit.messageHandlers.pba.postMessage(`cappart:${[rc.l, rc.t, rc.w, rc.h, innerWidth].map(v => Math.round(v * 100) / 100).join(',')}`);
+      setTimeout(() => res(false), 4000);
+    });
+    webkit.messageHandlers.pba.postMessage('capbegin');
+    let y = 0, n = 0, ok = true;
+    while (H - y >= 1 && n++ < 60) {   // 1px 미만 남은 소수점은 버린다
+      sc.scrollTop += el.getBoundingClientRect().top + y - V.t;   // 아직 안 찍은 부분 첫 줄을 보이는 맨 위로
+      await frame();
+      R = el.getBoundingClientRect(); V = view();
+      const top = Math.max(R.top + y, V.t), bot = Math.min(R.bottom, V.b);
+      // 스크롤이 끝까지 내려가 더 못 올리면, 이미 찍은 부분은 빼고 남은 부분만
+      const l = Math.max(R.left, V.l, 0), r = Math.min(R.right, V.r, innerWidth);
+      const h = Math.floor(bot - top);
+      if (h < 1 || r - l < 4) { ok = false; break; }
+      // 조각 경계가 소수점이면 이음매가 생기므로 정수 px 로
+      const t = Math.round(top);
+      if (!(await part({ l, t, w: r - l, h }))) { ok = false; break; }
+      y = t + h - R.top;
+    }
+    if (!ok) { webkit.messageHandlers.pba.postMessage('capbegin'); finish(false); return; }
+    const rc = visRect(el);
+    const cb = window.pbaCapDone = okk => { if (cb.fired) return; cb.fired = true; finish(okk, rc); };
+    webkit.messageHandlers.pba.postMessage(to ? `capsave:${to.dir}|${to.file}` : `capend:${fname || label}`);
+    setTimeout(() => cb(false), 6000);
+  }
+
+  // 밤 자동 저장용: 항목 전체를 '대진 데이터/<dir>/<file>' 로 → 성공 여부 Promise
+  window.pbaShootTo = (el, dir, file) => new Promise(res => { if (busy) { res(false); return; } shootFull(el, file, file, { dir, file, done: res }); setTimeout(() => res(false), 60000); });
+  window.pbaSaveText = (dir, file, text) => new Promise(res => { window.pbaTextDone = res; webkit.messageHandlers.pba.postMessage(`savetext:${dir}|${file}\n${text}`); setTimeout(() => res(false), 5000); });
 
   // 방송 요약 캡쳐 버튼 (제목 줄 클릭 = 접기가 되지 않게 먼저 받는다)
   document.addEventListener('click', e => {
@@ -91,12 +170,9 @@
     const sec = b.closest('section'), h3 = sec.querySelector('h3');
     const name = h3 ? [...h3.childNodes].filter(n => n.nodeType === 3 || !n.matches('.n, small, button, .fgrp')).map(n => n.textContent).join('').trim() : '';
     // 접힌 칸이면 펼치고, 칸 머리를 맨 위 막대 바로 아래로 올린 뒤 찍는다 (화면보다 긴 칸은 보이는 데까지)
+    //  화면보다 긴 칸도 위아래 안 잘리게 나눠 찍어 이어 붙인다 (shootFull)
     if (sec.classList.contains('folded') && h3) h3.click();
-    sec.scrollIntoView({ block: 'start' });
-    let sc = sec.parentElement; while (sc && sc !== document.body && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
-    if (!sc || sc === document.body) sc = document.scrollingElement;
-    if (top) sc.scrollTop -= top.getBoundingClientRect().bottom - sec.getBoundingClientRect().top + 4;
-    requestAnimationFrame(() => requestAnimationFrame(() => shoot(below(visRect(sec)), `'${name}' 칸`, [who, name || '방송 요약'].filter(Boolean).join(' '))));
+    requestAnimationFrame(() => requestAnimationFrame(() => shootFull(sec, `'${name}' 칸`, [who, name || '방송 요약'].filter(Boolean).join(' '))));
   }, true);
 
   const paneOf = k => {
@@ -128,7 +204,7 @@
       let box = last && Date.now() - last.t < 2500 && last.x === mx && last.y === my && last.el && last.el.isConnected ? boxAbove(last.el) : boxAt(at);
       if (!box) box = boxAt(at);
       last = { el: box, t: Date.now(), x: mx, y: my };
-      shoot(box === document.body ? visRect(document.documentElement) : visRect(box), '항목', nameOf(box === document.body ? at : box));
+      shootFull(box, '항목', nameOf(box === document.body ? at : box));
       return;
     }
     if (k === 'a') { if (typing) return; e.preventDefault(); shoot({ l: 0, t: 0, w: innerWidth, h: innerHeight }, '화면 전체', nameOf(null, '화면 전체')); return; }

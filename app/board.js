@@ -159,6 +159,7 @@
     { k: 'rsA', wide: 1, l: '역스윕 패', v: x => x.rs.l || null, f: v => `${v}회`, c: x => `${x.rs.up}번 앞서 ${pct(x.rs.l / x.rs.up)}`, tie: x => -(x.rs.up ? x.rs.l / x.rs.up : 0), note: '세트 2:0(7세트제 3:0)으로 앞서다 내리 져서 진 경기 수. 괄호 = 그렇게 앞선 경기 수 · 그중 리버스 스윕을 당한 비율.' },
     { k: 'avg', l: '에버', v: x => x.o.avgAll, f: f3, c: x => `${x.o.games}경기`, n: x => x.o.games, min: [10, 30], note: '에버리지. 시즌 10경기 · 통산 30경기 이상 (세트제 + 25점 단판 모든 경기).' },
     // 에버 묶음: 한 경기 에버 기준(PBA 2.0+ · LPBA 1.0+) — 선수 칩 '2.0+ / 1.0+' 과 같은 계산. 이름은 종목에 따라 바뀜(getter)
+    { k: 'tourAvg', wide: 1, l: '최고 대회 에버', v: x => x.bt ? x.bt.avg : null, f: f3, c: x => tl(x.bt), e: x => `${x.bt.n}경기`, tie: x => x.bt.n, note: '한 대회에서 치른 경기(기권 제외) 총득점 ÷ 총이닝 중 선수마다 가장 높은 것. 그 대회 3경기 이상 (역대 최고 대회 에버리지 TOP 10과 같은 기준). 괄호 = 대회, 뒤 = 그 대회 경기 수.' },
     { k: 'avgHi', get l() { return `${THI().hl} 비율`; }, v: x => x.hi.n ? x.hi.c / x.hi.n : null, f: pct, c: x => `${x.hi.c}/${x.hi.n}`, n: x => x.hi.n, min: [10, 30], tie: x => x.hi.c, get note() { return `한 경기 에버 ${THI().ht}인 경기 비율. 괄호 = 해당 경기 / 치른 경기. 시즌 10경기 · 통산 30경기 이상.`; } },
     { k: 'avgHiSk', get l() { return `연속 ${THI().hl}`; }, v: x => x.hi.sk.n || null, f: v => `${v}경기`, c: x => tl(x.hi.sk.from), tie: x => x.hi.c, get note() { return `한 경기 에버 ${THI().ht}을 끊기지 않고 이어간 최고 연속 경기 수 (날짜순, 기권 경기는 건너뜀). 괄호 = 시작한 대회.`; } },
     { k: 'avgHiT', get l() { return `전 경기 ${THI().hl} 우승`; }, v: x => x.hi.T.length || null, f: v => `${v}회`, c: x => tl(x.hi.T[0].last), tie: x => +String(x.hi.T[0].last.date || '0').replace(/-/g, ''), get note() { return `우승한 대회 중 치른 경기(기권 제외)가 모두 에버 ${THI().ht}인 대회 수. 최소 횟수 없음. 괄호 = 가장 최근 대회.`; } },
@@ -203,7 +204,7 @@
     ['tour', '대회', ['champ', 'apps']],
     ['win', '승패', ['winRate', 'win', 'sw0', 'sl0', 'rs', 'rsA']],
     ['set', '세트 · 흐름', ['setW', 'setRatio', 'ptRatio', 'clutch', 'dom']],
-    ['avg', '에버', ['avg', 'avgHi', 'avgHiSk', 'avgHiT']],
+    ['avg', '에버', ['avg', 'tourAvg', 'avgHi', 'avgHiSk', 'avgHiT']],
     ['att', '공격', ['long', 'success', 'bpts', 'bank']],
     ['fb', '뱅킹 · 초구', ['bankWin', 'fb']],
     ['tb', '승부치기', []],
@@ -229,6 +230,9 @@
     return t; };
   // 한 경기 에버 기준(hi) 묶음: n = 치른 경기, c = 기준 이상, sk = 최고 연속(avgStreak), T = 전 경기 기준 이상으로 우승한 대회(최근 순, avgWinTours)
   const THI = () => avgTh(V.type);
+  // 최고 대회 에버: 선수 × 대회 (기권 제외 3경기 이상) 총득점 ÷ 총이닝이 가장 높은 대회 { avg, n, season, seq }
+  const bestTour = gs => { const by = {}; gs.filter(isPlayed).forEach(g => { const o = by[g.tour] || (by[g.tour] = { p: 0, i: 0, n: 0, season: g.season, seq: g.seq }); o.p += g.pts || 0; o.i += g.inn || 0; o.n++; });
+    return Object.values(by).filter(o => o.n >= 3 && o.i).map(o => ({ ...o, avg: o.p / o.i })).sort((a, b) => b.avg - a.avg)[0] || null; };
   const hiAgg = (gs, th) => { const P = gs.filter(isPlayed);
     const T = avgWinTours(gs, th);   // 우승한 대회 중 전 경기 기준 이상 (index.html)
     return { n: P.length, c: P.filter(g => avgHit(g, 'hi', th)).length, sk: avgStreak(gs, 'hi', th).best, T }; };
@@ -240,7 +244,7 @@
     const idx = {}; L.games.forEach(g => { idx[`${g.tour}|${g.round_code}|${g.player}|${g.opp}`] = g; });
     const th = avgTh(type);
     const mk = (gs, lg) => { const m = {}; gs.forEach(g => { (m[g.player] || (m[g.player] = { id: g.player, name: g.player_name, gs: [] })).gs.push(g); });
-      return Object.values(m).map(x => { const o = calc(asSets(x.gs)), oS = calc(x.gs); return { id: x.id, name: x.name, o, oS, t: tbAgg(x.gs, idx), hi: hiAgg(x.gs, th), rs: rsAgg(x.gs), sl0: x.gs.filter(g => !g.single && !g.win && g.sw === 0 && g.sl >= 3).length, tours: new Set(x.gs.map(g => g.tour)), fin: x.gs.filter(isFinal).length, champ: x.gs.filter(g => isFinal(g) && g.win).length, dom: lg ? dominanceOf(oS, lg) : null }; }); };
+      return Object.values(m).map(x => { const o = calc(asSets(x.gs)), oS = calc(x.gs); return { id: x.id, name: x.name, o, oS, t: tbAgg(x.gs, idx), hi: hiAgg(x.gs, th), bt: bestTour(x.gs), rs: rsAgg(x.gs), sl0: x.gs.filter(g => !g.single && !g.win && g.sw === 0 && g.sl >= 3).length, tours: new Set(x.gs.map(g => g.tour)), fin: x.gs.filter(isFinal).length, champ: x.gs.filter(g => isFinal(g) && g.win).length, dom: lg ? dominanceOf(oS, lg) : null }; }); };
     const seasons = [...new Set(L.games.map(g => g.season))].sort((a, b) => b - a), by = { all: mk(L.games, calc(L.games)) };   // 지배력 기준 리그 평균도 세트제 경기 (calc 는 세트 기록을 세트제로만 센다)
     seasons.forEach(s => { const gs = L.games.filter(g => g.season === s); by['s' + s] = mk(gs, calc(gs)); });
     return (iAggCache[type] = { L, seasons, by });
@@ -275,7 +279,7 @@
       const t = x.t, tb = t.tb, w = y => y.n ? `${pct(y.w / y.n)} (${y.w}-${y.n - y.w})` : '–', hv = k => tb[k] ? `${tb[k].v}점` : '–';
       return `<div class="rkh0">${esc(x.name)} <small>${key === 'all' ? '통산' : `${seasonLabel(+key.slice(1))} 시즌`} 승부치기</small></div><table>${row('승부치기', w(tb))}${row('선공 · 후공', `${w(tb.fst)} · ${w(tb.snd)}`)}${row('초구 성공률', w(t.tfb))}${row('초성 · 초실 승률', `${w(t.tfbOk)} · ${w(t.tfbMiss)}`)}${row('상대 초성 · 초실', `${w(t.tofbOk)} · ${w(t.tofbMiss)}`)}${row('흰공 · 노란공', `${w(t.wh)} · ${w(t.ye)}`)}${row('하이런', `${hv('maxRun')} (초구 ${hv('maxFb')} · 후구 ${hv('maxSnd')})`)}${row('평균 득점 · 이닝', tb.n ? `${(tb.pts / tb.n).toFixed(2)} · ${(tb.inn / tb.n).toFixed(2)}` : '–')}${row('공격 성공률', tb.att ? `${pct(tb.hits / tb.att)} (본인 평균 ${pct(o.success)})` : '–')}</table>`;
     }
-    return `<div class="rkh0">${esc(x.name)} <small>${key === 'all' ? '통산' : `${seasonLabel(+key.slice(1))} 시즌`}</small></div><table>${row('우승', `${x.champ}회 (결승 ${x.fin})`)}${row('출전', `${x.tours.size}개 대회 · ${o.games}경기`)}${row('승패', `${o.win}-${o.lose} (${pct(o.winRate)})`)}${row('세트', `${x.oS.setW}-${x.oS.setL} (${pct(x.oS.setRate)})`)}${row('영봉승 · 패', `${x.oS.shutout || 0}회 · ${x.sl0}회`)}${row('역스윕 승 · 패', `${x.rs.w}회 · ${x.rs.l}회`)}${row('에버', f3(o.avgAll))}${row(`${THI().hl} · 연속 · 대회 전 경기`, `${pct(x.hi.n ? x.hi.c / x.hi.n : null)} · ${x.hi.sk.n}경기 · ${x.hi.T.length}회`)}${row('장타율', pct(o.long))}${row('공격성공률', pct(o.success))}${row('뱅크샷', `${o.bankN * 2}점 (${pct(o.bank)})`)}${row('클러치', `${pct(o.setClutch)} (${o.lateW}/${o.lateN})`)}${row('게임 지배력', f1(x.dom) || '–')}${row('뱅킹 승률', pct(o.bankWinRate))}${row('초구 성공률', `${pct(o.fbSuccess)} (${o.fbHit}/${o.fbN})`)}</table>`;
+    return `<div class="rkh0">${esc(x.name)} <small>${key === 'all' ? '통산' : `${seasonLabel(+key.slice(1))} 시즌`}</small></div><table>${row('우승', `${x.champ}회 (결승 ${x.fin})`)}${row('출전', `${x.tours.size}개 대회 · ${o.games}경기`)}${row('승패', `${o.win}-${o.lose} (${pct(o.winRate)})`)}${row('세트', `${x.oS.setW}-${x.oS.setL} (${pct(x.oS.setRate)})`)}${row('영봉승 · 패', `${x.oS.shutout || 0}회 · ${x.sl0}회`)}${row('역스윕 승 · 패', `${x.rs.w}회 · ${x.rs.l}회`)}${row('에버', f3(o.avgAll))}${row('최고 대회 에버', x.bt ? `${f3(x.bt.avg)} (${tl(x.bt)} · ${x.bt.n}경기)` : '–')}${row(`${THI().hl} · 연속 · 대회 전 경기`, `${pct(x.hi.n ? x.hi.c / x.hi.n : null)} · ${x.hi.sk.n}경기 · ${x.hi.T.length}회`)}${row('장타율', pct(o.long))}${row('공격성공률', pct(o.success))}${row('뱅크샷', `${o.bankN * 2}점 (${pct(o.bank)})`)}${row('클러치', `${pct(o.setClutch)} (${o.lateW}/${o.lateN})`)}${row('게임 지배력', f1(x.dom) || '–')}${row('뱅킹 승률', pct(o.bankWinRate))}${row('초구 성공률', `${pct(o.fbSuccess)} (${o.fbHit}/${o.fbN})`)}</table>`;
   }
   // ── 웰컴톱랭킹: 시즌 × 대회 수상자 표 · 최다 수상 TOP10 · 역대 최고 에버 TOP10 ──
   function topTab(B, L, A) {
