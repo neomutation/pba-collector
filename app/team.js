@@ -1802,6 +1802,38 @@
     return { code, lg, rname: r, reg, round: tcalc(reg.filter(g => g.round === r)), season: tcalc(reg), all: tcalc(gamesOf(code, g => !g.post)),
       ...(opp ? { h2h: tcalc(gamesOf(code, g => g.t1 === opp || g.t2 === opp)) } : {}) };   // 맞대결 = 상대 팀과 만난 경기 (상대 전적처럼 포스트시즌 포함)
   }
+  // 방송 요약 리그 평균 묶음 (칸 값 위 괄호): 정규리그 모든 팀 경기를 양쪽에서 본 합. 라운드 = 그 리그 그 라운드 · 시즌 = 그 리그 · 통산 = 전체 정규리그
+  const tLgCache = {};
+  function tLeague(lg, rname) {
+    const k = lg + '|' + rname; if (tLgCache[k]) return tLgCache[k];
+    const both = f => D.games.filter(g => !g.post).flatMap(g => [persp(g, g.t1), persp(g, g.t2)]).filter(f);   // f 는 persp 뒤 이름(round = round_label)
+    return (tLgCache[k] = { round: tcalc(both(g => g.league === lg && g.round === rname)), season: tcalc(both(g => g.league === lg)), all: tLgCache.all || (tLgCache.all = tcalc(both(() => true))) });
+  }
+  // 방송 요약 팀 순위 (칸 안 순위 · 말풍선): 같은 기간 팀끼리 같은 줄 계산. 라운드 = 그 리그 그 라운드 · 시즌 = 그 리그 · 통산 = 정규리그 치른 모든 팀
+  const tRkCache = {}, TBK = new Map(); let tbkN = 0;
+  function tPool(k, lg, rname) {
+    const ck = k === 'all' ? 'all' : k + '|' + lg + '|' + (k === 'round' ? rname : ''); if (tRkCache[ck]) return tRkCache[ck];
+    const codes = k === 'all' ? [...new Set(D.games.filter(g => !g.post).flatMap(g => [g.t1, g.t2]))] : teamsIn(lg);
+    return (tRkCache[ck] = codes.map(c => { const reg = k === 'all' ? [] : gamesOf(c, g => g.league === lg && !g.post);
+      const o = k === 'all' ? tcalc(gamesOf(c, g => !g.post)) : tcalc(k === 'round' ? reg.filter(g => g.round === rname) : reg);
+      return { code: c, o, P: { code: c, lg, rname, reg } }; }).filter(y => y.o.games));
+  }
+  // 그 칸 순위 { r, id } (id = 말풍선 자료 번호) — 순위 줄 · 기록 없는 칸은 null
+  function tRank(get, k, P, x, better, label, sl) {
+    if (k === 'h2h' || !x || x.v == null || isNaN(x.v) || /순위/.test(label)) return null;
+    const low = better === 'low', pool = tPool(k, P.lg, P.rname).map(y => { let z = null; try { z = get(y.o, k, y.P); } catch (e) {} return z && z.v != null && !isNaN(z.v) ? { code: y.code, v: z.v, t: z.t } : null; }).filter(Boolean);
+    if (!pool.find(y => y.code === P.code)) return null;
+    const rk = v => 1 + pool.filter(y => low ? y.v < v : y.v > v).length;
+    const id = ++tbkN; if (TBK.size > 600) TBK.clear();
+    TBK.set(id, { pool: pool.sort((a, b) => low ? a.v - b.v : b.v - a.v), rk, me: P.code, name: label.replace(/<small>.*?<\/small>/g, '').replace(/<[^>]*>/g, '').trim(), per: k === 'all' ? '통산' : k === 'round' ? `이번 라운드(${P.rname || ''})` : `${sl} 시즌` });
+    return { r: rk(x.v), id };
+  }
+  function tRankBubble(id) {
+    const T = TBK.get(+id); if (!T) return '';
+    const row = (y, cls = '') => `<tr class="${cls}${y.code === T.me ? ' mine' : ''}"><td>${T.rk(y.v)}</td><td>${esc(teamShort[y.code] || y.code)}</td><td>${y.t}</td></tr>`;
+    const me = T.pool.find(y => y.code === T.me);
+    return `<div class="rkh0">${esc(T.per)} ${esc(T.name)} <small>${T.pool.length}팀</small></div><div class="cols"><div><table>${me ? row(me, 'me') : ''}${T.pool.slice(0, 10).map(y => row(y)).join('')}</table></div></div>`;
+  }
   // 세 기간 비교 표: 라운드 | 시즌 | 통산 | 항목 | 통산 | 시즌 | 라운드 (같은 기간끼리 더 좋은 쪽 강조)
   //  rows: [항목, (그 기간 기록 o, 기간 키, 팀 묶음 P) → { v: 비교값, t: 보이는 값, s: 작은 글씨 } | null, 'high'|'low'|'none'] · '#' 로 시작하면 소제목
   //  bc(방송 요약): 통산 | 시즌 | 라운드 | 항목 | 라운드 | 시즌 | 통산 (가운데에 가까울수록 최근), 두 팀 모두 라운드 기록이 있을 때만 라운드 칸을 넣고 통산 · 시즌 열은 테두리
@@ -1821,7 +1853,10 @@
         const x = get(P[k], k, P), y = get(Q[k], k, Q);
         const ok = better !== 'none' && x && y && x.v != null && y.v != null && !isNaN(x.v) && !isNaN(y.v) && x.v !== y.v;
         const win = ok && (better === 'high' ? x.v > y.v : x.v < y.v);
-        return `<td class="${C[k]}${win ? ' win' : ''}">${(x && x.t) || '–'}${x && x.s ? `<small>${x.s}</small>` : ''}</td>`;
+        // bc: 값 위 (리그 평균) — 순위 · 승점(합계라 평균 아님)은 빼고, 늘 같은 값(50% · 1.000)은 bcLgTxt 가 거른다
+        let lx = null; if (bc && x && x.t && k !== 'h2h' && better !== 'none' && !/순위|승점/.test(label)) try { lx = get(tLeague(P.lg, P.rname)[k], k, null); } catch (e) {}
+        const rk = bc ? tRank(get, k, P, x, better, label, sl) : null;   // 그 기간 팀 순위 (칸에 커서 = 순위 말풍선)
+        return `<td class="${C[k]}${win ? ' win' : ''}"${rk ? ` data-tbk="${rk.id}"` : ''}>${bcLgTxt(lx && lx.t, bcRkHtml(rk))}${(x && x.t) || '–'}${x && x.s ? `<small>${x.s}</small>` : ''}</td>`;
       };
       return `<tr>${PK.map(k => td(PA, PB, k)).join('')}<th${mid ? ` class="${mid}"` : ''}>${label}</th>${PK.slice().reverse().map(k => td(PB, PA, k)).join('')}</tr>`;
     }).join('');
@@ -1900,7 +1935,7 @@
     const stA = standings(A.league).find(r => r.code === A.code), stB = standings(B.league).find(r => r.code === B.code);
     const logo = (p, st) => { const u = (st && st.logo) || teamLogo[p.code]; return u ? `<img class="logo" src="${esc(u)}">` : ''; };
     const T = rows => tri3(an, bn, PA, PB, sl, rows, 'bc3', '', true);
-    let h = `<div class="bctop">${bcTopLeft('← 팀 비교 화면', 'tbcback')}<span class="bcx"><button class="bccap" data-bccap="all" title="지금 보이는 방송 요약을 그림으로 (클립보드 + 캡쳐 폴더) · 칸마다 📷 = 그 칸만 · ⌘C = 커서 아래 항목">📷 캡쳐</button><button data-export="text">공유</button><button data-export="share">PDF로 공유하기</button><button data-export="pdf">PDF로 만들기</button></span></div>
+    let h = `<div class="bctop">${bcTopLeft('← 팀 비교 화면', 'tbcback')}<span class="bcx"><button data-swap title="왼쪽 · 오른쪽 팀을 서로 바꾸기">⇄ 좌우</button><button class="bccap" data-bccap="all" title="지금 보이는 방송 요약을 그림으로 (클립보드 + 캡쳐 폴더) · 칸마다 📷 = 그 칸만 · ⌘C = 커서 아래 항목">📷 캡쳐</button><button data-export="text">공유</button><button data-export="share">PDF로 공유하기</button><button data-export="pdf">PDF로 만들기</button></span></div>
       <div class="bchead"><div class="bp a">${logo(A, stA)}<b>${esc(an)}</b></div><div class="bvs">VS</div><div class="bp b"><b>${esc(bn)}</b>${logo(B, stB)}</div></div><!--RCPBTN-->`;
     const R = {};   // 섹션별 표 줄 (방송 요약 레시피 항목으로도 쓴다)
 
@@ -2017,6 +2052,8 @@
   $('#tbcBtn').addEventListener('click', e => bcBtnClick(e, document.body.classList.contains('tbcmode'), setTeamBroadcast));
   $('#tbc').addEventListener('mouseover', e => { const c = e.target.closest('[data-cg]'); if (!c) return; const [k, i] = c.dataset.cg.split('|'); showRkBub(c, chartTips[k][+i]); });
   $('#tbc').addEventListener('mouseout', e => { if (e.target.closest('[data-cg]')) hideRkBub(); });
+  $('#tbc').addEventListener('mouseover', e => { const c = e.target.closest('[data-tbk]'); if (!c) return; const h = tRankBubble(c.dataset.tbk); if (h) showRkBub(c, h); });
+  $('#tbc').addEventListener('mouseout', e => { const c = e.target.closest('[data-tbk]'); if (c && !c.contains(e.relatedTarget)) hideRkBub(); });
   $('#tbc').addEventListener('click', e => {
     const cm = e.target.closest('[data-cm]');
     const cp = e.target.closest('[data-cp]');
@@ -2028,7 +2065,7 @@
     const s = e.target.closest('[data-tscope]');
     if (s) { tbcScope = s.dataset.tscope; localStorageSet('tbc_scope', tbcScope); renderTeamBroadcast(); }
   });
-  const syncTbcBtn = () => { $('#tbcBtn').hidden = !(panes.a && panes.b && panes.a.code && panes.b.code); if (document.body.classList.contains('tbcmode')) renderTeamBroadcast(); };
+  const syncTbcBtn = () => { $('#tbcBtn').hidden = $('#tswapBtn').hidden = !(panes.a && panes.b && panes.a.code && panes.b.code); if (document.body.classList.contains('tbcmode')) renderTeamBroadcast(); };
 
   // 실시간 브리핑 (팀리그): 진행 중 경기 m = { t1, t2, teams:[{short, sets}] }
   // 팀리그 실시간 브리핑 (개인투어 브리핑과 같은 틀): 왼쪽 = 점수 · 키워드 요약, 오른쪽 = 이번 라운드 · 시즌 · 통산 표
@@ -2590,6 +2627,8 @@ window.frRow = frRow; window.seqH = seqH;   // 개인 기록지(indsheet.js)도 
     // 상단 일정에서 경기를 누르면: 왼쪽 · 오른쪽 칸에 두 팀 (그 시즌)
     selectPair: (a, b, lg) => { if (!D) return; panes.a.league = lg; panes.a.code = a; panes.b.league = lg; panes.b.code = b; panes.a.render(); panes.b.render(); saveTeamHash(); renderTeamH2H(); },
     setBroadcast: setTeamBroadcast,
+    // ⇄ 좌우 (index.html swapSides): 왼쪽 · 오른쪽 팀(시즌 포함)을 맞바꾼다
+    swap() { const a = panes.a, b = panes.b; if (!D || !a || !b || !a.code || !b.code) return; closePop(); [a.league, b.league] = [b.league, a.league]; [a.code, b.code] = [b.code, a.code]; a.render(); b.render(); saveTeamHash(); renderTeamH2H(); },
     // 방송 요약 별도 창: 본 창에서 고른 팀을 따라간다 (k = 'ta' | 'tb', v = '리그:팀코드')
     pick(k, v) { const p = panes[k === 'ta' ? 'a' : 'b']; if (!D || !p || !v) return; const [l, c] = v.split(':'); if (p.league === +l && p.code === c) return; p.league = +l; p.code = c; p.render(); renderTeamH2H(); },
     selected: () => [panes.a && panes.a.code, panes.b && panes.b.code].filter(Boolean),

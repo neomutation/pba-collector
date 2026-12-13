@@ -701,7 +701,7 @@ body.bcmode #h2h, body.bcmode .panes { display: none !important; }
 body.bcmode #live .lcard, body.bcmode #live .lother, body.tbcmode #live .lcard, body.tbcmode #live .lother { display: none; }
 #bc, #tbc { flex: 1; overflow: auto; padding: 0 8px 24px; }   /* 전체 화면에서도 꽉 차게: 좌우 여백 8px, 최대 폭 1800 */
 #bc > *, #tbc > * { max-width: 1800px; margin-left: auto; margin-right: auto; }
-body:not(.teammode) #tbcBtn { display: none !important; }
+body:not(.teammode) #tbcBtn, body:not(.teammode) #tswapBtn, body.teammode #swapBtn { display: none !important; }
 body.tbcmode #teamApp { display: none !important; }
 body.tbcmode #tbcBtn { background: #fff; color: var(--head); }
 .bp img.logo { object-fit: contain; background: #fff; }
@@ -777,6 +777,8 @@ table.bc3 tr.grp th { background: var(--chip); color: var(--sub); font-size: 12p
 .bcpts .tprk { font-size: .8em; font-weight: 800; color: var(--accent); }   /* 관전 포인트 승률 · 기록 옆 순위 */
 table.bc3 tbody th small { display: block; font-size: 11px; font-weight: 500; }
 table.bc3 td small { display: block; font-size: 11px; font-weight: 500; color: var(--sub); }
+table.bc3 td small.lgv { font-size: 10.5px; font-weight: 500; color: #8a93a3; margin-bottom: 1px; letter-spacing: -.2px; }   /* 값 위 (리그 평균) 순위 */
+table.bc3 td small.lgv .bcrk { font-weight: 800; color: #c9d1dc; cursor: help; } table.bc3 td small.lgv .bcrk.top { color: #ffd54a; }   /* 순위 (1~3위 노랑), 칸에 커서 = 순위 말풍선 */
 table.bc3 tbody th { font-size: 14px; color: var(--sub); font-weight: 600; min-width: 110px; }
 table.bc3 td { font-size: 19px; font-weight: 700; }
 table.bc3 td.ps { font-size: 21px; }
@@ -1065,7 +1067,7 @@ table.cfold .cfb { color: var(--accent); }
 
 </head>
 <body>
-<header class="top"><h1>PBA 기록 비교</h1><nav class="apptabs"><button data-app="indiv" class="on">개인투어</button><button data-app="team">팀리그</button></nav><button id="bcBtn" class="bcbtn" hidden>📺 <span class="hl">방송 </span>요약</button><button id="tbcBtn" class="bcbtn" hidden>📺 <span class="hl">방송 </span>요약</button><span id="sheetSlot"></span><span class="meta" id="meta"></span><button id="updBtn" class="bcbtn updbtn" title="홈피에서 새 경기 결과를 지금 바로 받아옵니다"><i>↻</i><span class="hl"> 업데이트</span></button></header>
+<header class="top"><h1>PBA 기록 비교</h1><nav class="apptabs"><button data-app="indiv" class="on">개인투어</button><button data-app="team">팀리그</button></nav><button id="bcBtn" class="bcbtn" hidden>📺 <span class="hl">방송 </span>요약</button><button id="tbcBtn" class="bcbtn" hidden>📺 <span class="hl">방송 </span>요약</button><button id="swapBtn" class="bcbtn" data-swap hidden title="왼쪽 · 오른쪽 선수를 서로 바꾸기">⇄<span class="hl"> 좌우</span></button><button id="tswapBtn" class="bcbtn" data-swap hidden title="왼쪽 · 오른쪽 팀을 서로 바꾸기">⇄<span class="hl"> 좌우</span></button><span id="sheetSlot"></span><span class="meta" id="meta"></span><button id="updBtn" class="bcbtn updbtn" title="홈피에서 새 경기 결과를 지금 바로 받아옵니다"><i>↻</i><span class="hl"> 업데이트</span></button></header>
 <div id="live"></div>
 <div id="bc" hidden></div>
 <div id="h2h"></div>
@@ -1140,6 +1142,12 @@ const f2 = v => v == null || isNaN(v) ? '' : v.toFixed(2);
 const f3 = v => v == null || isNaN(v) ? '' : v.toFixed(3);
 const pct = v => v == null || isNaN(v) ? '' : (v * 100).toFixed(1).replace(/\.0$/, '') + '%';   // 100.0% → 100%
 const lg50 = s => s === '50%' ? '' : s;   // 리그 평균 표시용: 승패(이기면 상대는 짐)의 리그 평균은 늘 50% 라 쓰지 않는다
+// 방송 요약 표 칸 값 위 작은 글씨 (리그 평균): 같은 종목 · 같은 기간 전체 경기 값. 늘 같은 값(50% · 1.000 · 100)은 쓰지 않는다 (개인 bc · 팀 tbc 공통)
+//  rk = 그 칸 순위 html (bcRkHtml) — 평균과 같은 줄 오른쪽
+const bcLgTxt = (t, rk = '') => { const a = t && !['50%', '1.000', '100.0', '100'].includes(String(t)) ? `(${t})` : ''; return a || rk ? `<small class="lgv">${a}${a && rk ? ' ' : ''}${rk}</small>` : ''; };
+const bcRkHtml = r => r ? `<b class="bcrk${r.r <= 3 ? ' top' : ''}">${r.r}위</b>` : '';
+const BC_NOLG = new Set(['winRate', 'bankWinRate', 'setRatio', 'dominance', 'bestAvg', 'worstAvg', 'hr']);   // 리그 평균이 늘 같은 항목 (승패 · 뱅킹 · 득실비 · 지배력 100) · 최고값 항목(베스트 · 워스트 게임 · 하이런, 사용자 결정 2026-12-13)
+const BC_PMEAN = new Set();   // 최고값 항목을 선수 평균으로 쓰려면 여기에 (지금은 안 씀)
 const int = v => v == null ? '' : String(v);
 const won = n => n == null ? '' : (n >= 1e8 ? (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + '억' : Math.round(n / 1e4).toLocaleString() + '만');
 const ratio = (a, b) => b ? a / b : null;
@@ -2351,7 +2359,7 @@ const hideRkBub = () => { rkBub.hidden = true; };
 // 커서 말풍선은 글자(수치 · 순위 · 이름) 위에서만 뜬다: 칸 · 상자의 빈 곳에서는 안 뜸 (모든 말풍선 공통)
 //  글자 밖에서 온 mouseover 는 말풍선 처리기에 안 보내고, 같은 칸 안에서 글자에 들어가고 나갈 때 mouseover / mouseout 을 대신 보낸다
 //  글자가 없는 것(막대 그래프 · 육각형 그림)과 단추 · 타일은 그대로 전체
-const TIP_SEL = '[data-irk], [data-rtip], [data-rkh], [data-ashr], [data-bkh], [data-stip], [data-h2hp], [data-tip], [title], [data-rnd], [data-pst], [data-xtt], [data-srk], [data-srkp], [data-snr], [data-tip2], [data-pl], [data-bk], [data-stp], [data-stkw]';
+const TIP_SEL = '[data-irk], [data-rtip], [data-rkh], [data-ashr], [data-bkh], [data-tbk], [data-stip], [data-h2hp], [data-tip], [title], [data-rnd], [data-pst], [data-xtt], [data-srk], [data-srkp], [data-snr], [data-tip2], [data-pl], [data-bk], [data-stp], [data-stkw]';
 const tipOwner = t => { const c = t && t.closest && t.closest(TIP_SEL); return c && !c.closest('button, input, select, textarea, label, svg, .tile, .apptabs') && /\S/.test(c.textContent) ? c : null; };
 function onInk(c, x, y) {
   const r = document.caretRangeFromPoint && document.caretRangeFromPoint(x, y); if (!r) return true;
@@ -4083,7 +4091,7 @@ function applyChipOrders(root) {
 let h2hSeq = 0;
 async function renderH2H() {
   const el = $('#h2h'); const A = panes.a.data, B = panes.b.data;
-  $('#bcBtn').hidden = !(A && B);
+  $('#bcBtn').hidden = $('#swapBtn').hidden = !(A && B);
   if (!A || !B) { el.innerHTML = ''; return; }
   if (document.body.classList.contains('bcmode')) renderBroadcast();
   const seq = ++h2hSeq;
@@ -4247,13 +4255,13 @@ async function renderBroadcast() {
   if (!A || !B) return;
   el.innerHTML = '<div class="empty">방송 요약을 만드는 중…</div>';
   const [h2h, L] = await Promise.all([api(`/api/h2h?a=${encodeURIComponent(A.player.id)}&b=${encodeURIComponent(B.player.id)}`), league(A.player.type)]);
-  bcL = L; bcSeason = lastSeason(A);   // 수치 칸 순위 말풍선에서 쓴다
+  bcL = L; bcSeason = lastSeason(A); bcTour = null;   // 수치 칸 순위 말풍선에서 쓴다 (bcTour = 이번 대회 코드, 아래에서 정함)
   const an = A.player.name, bn = B.player.name;
   // ②~⑦ 은 처음엔 접혀 제목(키워드)만 보이고, 누르면 펼침
   const sec = (n, title, body, sub = '') => `<section class="bcsec"${n > 1 ? ' data-fdef' : ''}><h3><span class="n">${n}</span>${title}${BCCAP}${sub ? `<small>${sub}</small>` : ''}</h3>${body}</section>`;
   const head = `<div class="bchead"><div class="bp a">${A.player.photo ? `<img src="${esc(A.player.photo)}">` : ''}<b>${esc(an)}</b></div><div class="bvs">VS</div><div class="bp b"><b>${esc(bn)}</b>${B.player.photo ? `<img src="${esc(B.player.photo)}">` : ''}</div></div>`;
   const W = gs => gs.filter(g => g.win).length;
-  let h = `<div class="bctop">${bcTopLeft('← 비교 화면')}<span class="bcx"><button class="bccap" data-bccap="all" title="지금 보이는 방송 요약을 그림으로 (클립보드 + 캡쳐 폴더) · 칸마다 📷 = 그 칸만 · ⌘C = 커서 아래 항목">📷 캡쳐</button><button data-export="text">공유</button><button data-export="share">PDF로 공유하기</button><button data-export="pdf">PDF로 만들기</button></span></div>${head}<!--RCPBTN-->`;
+  let h = `<div class="bctop">${bcTopLeft('← 비교 화면')}<span class="bcx"><button data-swap title="왼쪽 · 오른쪽 선수(팀)를 서로 바꾸기">⇄ 좌우</button><button class="bccap" data-bccap="all" title="지금 보이는 방송 요약을 그림으로 (클립보드 + 캡쳐 폴더) · 칸마다 📷 = 그 칸만 · ⌘C = 커서 아래 항목">📷 캡쳐</button><button data-export="text">공유</button><button data-export="share">PDF로 공유하기</button><button data-export="pdf">PDF로 만들기</button></span></div>${head}<!--RCPBTN-->`;
   const R = {};   // 섹션별 표 줄 (레시피 항목으로도 쓴다)
 
   // 방송 순서: ① 관전 포인트 + 상대 전적 ② 기본 기록 ③ 세부 기록 1 (뱅킹·공·선후공) ④ 세부 기록 2 (초구) ⑤ 세트 기록
@@ -4272,6 +4280,13 @@ async function renderBroadcast() {
       ss7: { tour: stateStats(g.tour.filter(is7)), season: stateStats(g.season.filter(is7)), all: stateStats(g.all.filter(is7)), h2h: stateStats(g.h2h.filter(is7)) } };
   };
   const PA = per3(A, tA3, B.player.id), PB = per3(B, tB3, A.player.id);
+  bcTour = tA3 ? tA3.code : null;
+  // 리그 평균 묶음 (칸 값 위 괄호): 통산 = 그 종목 전체 · 시즌 = 이번 시즌 · 이번 대회 = 그 대회 전체 경기 (기권 제외, 25점 단판은 calc 처럼 세트 항목에서 빠짐). 맞대결 칸은 리그 평균 없음
+  const LP = L ? (() => { const C = L.bcLP || (L.bcLP = {}), ck = cs + '|' + (tA3 ? tA3.code : ''); if (C[ck]) return C[ck];
+    const g = { all: L.games, season: L.season[cs] ? L.season[cs]._g : [], tour: tA3 ? L.games.filter(x => x.tour === tA3.code) : [] };
+    const o = { all: L.all, season: L.season[cs] || calc(g.season), tour: tA3 ? (L.tour[tA3.code] || calc(g.tour)) : {}, g, ent: {} };
+    o.ss = Object.fromEntries(Object.entries(g).map(([k, x]) => [k, stateStats(x.filter(is5))])); o.ss7 = Object.fromEntries(Object.entries(g).map(([k, x]) => [k, stateStats(x.filter(is7))]));
+    return (C[ck] = o); })() : null;
   const tname = t => t ? `${tourShort(t.seq)}${t.status && t.status !== '종료' ? ' (진행 중)' : ''}` : '–';
   // 있는 기간 칸 (기본: 통산 · 시즌 · 대회 · 맞대결, 맞대결이 가장 가운데). 순서는 머리줄을 끌어 바꾼 순서(bcPkSort)로 그릴 때마다 맞춘다
   const PK = (hasT ? ['all', 'season', 'tour'] : ['all', 'season']).concat(PA.g.h2h.length ? ['h2h'] : []);
@@ -4291,9 +4306,15 @@ async function renderBroadcast() {
       const win = ok && (better === 'high' ? x.v > y.v : x.v < y.v);
       // 시즌 · 통산 칸: 커서를 올리면 그 항목 순위 말풍선 (TOP20) / x.tip: 횟수가 적은 칸은 해당 경기 말풍선
       // 횟수가 적은 세트 스코어 칸은 해당 경기들을 같은 말풍선 위쪽에 (이번 대회 칸은 순위 없이 경기만)
-      const hk = get.key && k !== 'tour' && k !== 'h2h' && x && x.v != null ? ` data-bkh="${k}|${esc(P.id)}|${better === 'low' ? 1 : 0}" data-bkk="${esc(get.key)}" data-bkp="${esc(P.name)}" data-bkn="${esc(get.rname || label.replace(/<small>.*?<\/small>/g, '').replace(/<[^>]*>/g, '').trim())}"${x.tip ? ` data-bkt="${esc(x.tip)}"` : ''}` : '';
+      const hk = get.key && k !== 'h2h' && (k !== 'tour' || bcTour) && x && x.v != null ? ` data-bkh="${k}|${esc(P.id)}|${better === 'low' ? 1 : 0}" data-bkk="${esc(get.key)}" data-bkp="${esc(P.name)}" data-bkn="${esc(get.rname || label.replace(/<small>.*?<\/small>/g, '').replace(/<[^>]*>/g, '').trim())}"${x.tip ? ` data-bkt="${esc(x.tip)}"` : ''}` : '';
       const tip = !hk && x && x.tip ? ` title="${esc(x.tip)}"` : '';
-      return `<td class="${k === 'h2h' ? 'ph' : k === 'tour' ? 'pt' : k === 'season' ? 'ps cbc' : 'pa cbt'}${win ? ' win' : ''}"${hk}${tip}>${(x && x.t) || '–'}${x && x.s ? `<small>${x.s}</small>` : ''}</td>`;
+      // 값 위 (리그 평균): 같은 기간 리그 묶음(LP)으로 같은 줄 계산을 한 번 더
+      let lx = null; if (LP && x && x.t && k !== 'h2h' && better !== 'none' && !BC_NOLG.has(get.key)) try {
+        if (BC_PMEAN.has(get.key)) { const R = (k !== 'tour' || bcTour) ? bcRankList(get.key, k, false) : null; if (R) lx = { t: (BC_FMT[get.key] === int ? v => v.toFixed(1) : R.fmt)(R.list.reduce((a, y) => a + R.val(y), 0) / R.list.length) }; }
+        else lx = get(LP, k);
+      } catch (e) {}
+      const rk = hk ? bcRankOf(get.key, k, P.id, better === 'low') : null;   // 그 기간 순위 (말풍선과 같은 목록)
+      return `<td class="${k === 'h2h' ? 'ph' : k === 'tour' ? 'pt' : k === 'season' ? 'ps cbc' : 'pa cbt'}${win ? ' win' : ''}"${hk}${tip}>${bcLgTxt(lx && lx.t, bcRkHtml(rk))}${(x && x.t) || '–'}${x && x.s ? `<small>${x.s}</small>` : ''}</td>`;
     };
     return `<tr>${pk.map(k => td(PA, PB, k)).join('')}<th>${label}</th>${pk.slice().reverse().map(k => td(PB, PA, k)).join('')}</tr>`;
   }).join('')}</tbody></table></div>`; };
@@ -4471,6 +4492,20 @@ if (BCWIN) addEventListener('storage', e => {
   if ((k === 'player_a' || k === 'player_b') && v) { const p = panes[k.slice(-1)]; if (!p.data || p.data.player.id !== v) p.load(v); return; }
   if ((k === 'team_ta' || k === 'team_tb') && window.TeamApp) TeamApp.pick(k.slice(-2), v);
 });
+// 좌우 바꾸기 (⇄ 좌우 버튼): 왼쪽 · 오른쪽 선수(팀)를 서로 바꾼다. 다시 받지 않고 칸끼리 자료를 맞바꿔 바로 그린다
+//  방송 요약 새 창에서 누르면 본 창을 바꾸고, 새 창은 늘 하던 대로 본 창을 따라온다 (localStorage player_a/b · team_ta/tb)
+function swapSides() {
+  try { if (BCWIN && window.opener && !opener.closed && opener.pbaSwapSides) { opener.pbaSwapSides(); return; } } catch (e) {}
+  if (document.body.classList.contains('teammode')) { if (window.TeamApp && TeamApp.swap) TeamApp.swap(); return; }
+  const a = panes.a, b = panes.b; if (!a.data || !b.data) return;
+  closePop();
+  if (!a.league || !b.league) { const ia = a.data.player.id, ib = b.data.player.id; a.load(ib); b.load(ia); return; }   // 아직 불러오는 중이면 새로 받기
+  ['data', 'league', 'official', 'qaText', 'qaHtml'].forEach(k => { [a[k], b[k]] = [b[k], a[k]]; });
+  a.input.value = a.data.player.name; b.input.value = b.data.player.name;
+  a.render(); b.render(); saveHash(); renderH2H(); if (window.pollLive) pollLive();
+}
+window.pbaSwapSides = swapSides;
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-swap]')) { e.preventDefault(); swapSides(); } });
 function setBroadcast(on) {
   closePop();   // 선수 칸에서 열어 둔 세부 정보 창은 닫는다
   document.body.classList.toggle('bcmode', on);
@@ -4482,17 +4517,20 @@ const NATIVE = !!(window.webkit && webkit.messageHandlers && webkit.messageHandl
 function bcBtnClick(e, on, set) { if (on || !NATIVE || BCWIN || e.altKey) set(!on); else popOutBc(); }
 $('#bcBtn').addEventListener('click', e => bcBtnClick(e, document.body.classList.contains('bcmode'), setBroadcast));
 // 방송요약 수치 칸 순위 말풍선: 커서를 올리면 그 칸 오른쪽에 (맨 위 그 선수 순위 → TOP20), 벗어나면 사라짐
-let bcL = null, bcSeason = null, bcRkFor = null;
+let bcL = null, bcSeason = null, bcTour = null, bcRkFor = null;
 const BC_FMT = {};
-function bcRankBubble(key, scope, me, meName, name, low, games) {
-  const L = bcL; if (!L) return '';
+// 방송 요약 순위 목록 (칸 안 순위 · 말풍선 공통): scope all = 통산(30경기 이상) · season = 이번 시즌(5경기 이상) · tour = 이번 대회(그 대회 뛴 선수 모두)
+//  값: 계산 기록(o) · 게임 지배력 · 세트별 에버(10세트 이상) · 세트 스코어별 최종 승률(5번 이상). 같은 값은 같은 순위
+function bcRankList(key, scope, low) {
+  const L = bcL; if (!L) return null;
+  const sv = scope === 'tour' ? bcTour : bcSeason; if (scope !== 'all' && sv == null) return null;
+  const C = L.bcRkL || (L.bcRkL = {}), ck = [key, scope, sv, low ? 1 : 0].join('|'); if (ck in C) return C[ck];
   const isSet = key.startsWith('set:'), isSt = key.startsWith('st:'), fmt = isSet ? f3 : isSt ? pct : BC_FMT[key] || f3;
-  const lg = scope === 'all' ? L.all : L.season[bcSeason], all = rankTable(L, scope, bcSeason, 'mix');
-  // 값: 계산 기록(o) · 게임 지배력 · 세트별 에버(10세트 이상) · 세트 스코어별 최종 승률(5번 이상) — 선수마다 한 번만 계산해 둔다
+  const lg = scope === 'all' ? L.all : scope === 'tour' ? L.tour[sv] : L.season[sv], all = rankTable(L, scope, sv, 'mix');
   const val = x => {
     const c = x._v || (x._v = {}); if (key in c) return c[key];
     let v;
-    if (key === 'dominance') v = dominanceOf(x.o, lg);
+    if (key === 'dominance') v = lg ? dominanceOf(x.o, lg) : null;
     else if (isSet) { const b = (x._bs || (x._bs = bySetNo(x.gs)))[+key.slice(4)]; v = b && b.n >= 10 && b.i ? b.p / b.i : null; }
     else if (isSt) { const [, T, ...sk] = key.split(':'); const ss = x._ss || (x._ss = {}); const m = ss[T] || (ss[T] = stateStats(x.gs.filter(g => (g.target || Math.max(g.sw, g.sl)) === +T))); const o = m[sk.join(':')]; v = o && o.n >= 5 ? o.w / o.n : null; }
     else v = x.o[key];
@@ -4500,18 +4538,24 @@ function bcRankBubble(key, scope, me, meName, name, low, games) {
   };
   const ok = v => v != null && !isNaN(v) && isFinite(v);
   const list = all.filter(x => ok(val(x))).sort((a, b) => low ? val(a) - val(b) : val(b) - val(a));
-  if (!list.length) return '';
-  const i = list.findIndex(x => x.id === me);
-  const row = (x, j, cls = '') => `<tr class="${cls}${x.id === me ? ' mine' : ''}"><td>${j + 1}</td><td>${esc(x.name)}</td><td>${fmt(val(x))}</td></tr>`;
+  const rank = x => { const v = val(x); return 1 + list.filter(y => low ? val(y) < v : val(y) > v).length; };
+  return (C[ck] = list.length ? { list, val, rank, fmt, isSet, isSt } : null);
+}
+function bcRankOf(key, scope, me, low) { const R = bcRankList(key, scope, low), x = R && R.list.find(y => y.id === me); return x ? { r: R.rank(x), n: R.list.length } : null; }
+function bcRankBubble(key, scope, me, meName, name, low, games) {
+  const R = bcRankList(key, scope, low); if (!R) return '';
+  const { list, val, rank, fmt, isSet, isSt } = R, i = list.findIndex(x => x.id === me);
+  const row = (x, cls = '') => `<tr class="${cls}${x.id === me ? ' mine' : ''}"><td>${rank(x)}</td><td>${esc(x.name)}</td><td>${fmt(val(x))}</td></tr>`;
   const need = isSet ? ' · 그 세트 10번 이상' : isSt ? ' · 그 스코어 5번 이상' : '';
-  const top = i >= 0 ? row(list[i], i, 'me') : `<tr class="me"><td colspan="3">${esc(meName)} · 순위 기준 미달</td></tr>`;
+  const top = i >= 0 ? row(list[i], 'me') : `<tr class="me"><td colspan="3">${esc(meName)} · 순위 기준 미달</td></tr>`;
   const gl = games ? `<div class="rgames">${games.split('\n').map(esc).join('<br>')}</div>` : '';
-  return `<div class="rkh0">${scope === 'all' ? '통산' : `${seasonLabel(bcSeason)} 시즌`} ${esc(name)} <small>${RANK_MIN[scope]}경기 이상${need} ${list.length}명</small></div>${gl}<div class="cols"><div><table>${top}${list.slice(0, 10).map((x, j) => row(x, j)).join('')}</table></div></div>`;
+  const head = scope === 'all' ? '통산' : scope === 'tour' ? '이번 대회' : `${seasonLabel(bcSeason)} 시즌`, q = scope === 'tour' ? '그 대회 뛴 선수' : `${RANK_MIN[scope]}경기 이상`;
+  return `<div class="rkh0">${head} ${esc(name)} <small>${q}${need} ${list.length}명</small></div>${gl}<div class="cols"><div><table>${top}${list.slice(0, 10).map(x => row(x)).join('')}</table></div></div>`;
 }
 $('#bc').addEventListener('mouseover', e => {
   const c = e.target.closest('[data-bkh]'); if (!c || c === bcRkFor) return;
   bcRkFor = c; const [k, id, low] = c.dataset.bkh.split('|');
-  const h = bcRankBubble(c.dataset.bkk, k === 'all' ? 'all' : 'season', id, c.dataset.bkp, c.dataset.bkn, low === '1', c.dataset.bkt);
+  const h = bcRankBubble(c.dataset.bkk, k === 'all' || k === 'tour' ? k : 'season', id, c.dataset.bkp, c.dataset.bkn, low === '1', c.dataset.bkt);
   if (h) showRkBub(c, h);
 });
 $('#bc').addEventListener('mouseout', e => { const c = e.target.closest('[data-bkh]'); if (c && !c.contains(e.relatedTarget)) { bcRkFor = null; hideRkBub(); } });
