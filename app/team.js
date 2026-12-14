@@ -2,7 +2,7 @@
 'use strict';
 (function () {
   let D = null;                      // /api/team/all 응답
-  const panes = {};
+  const panes = {}; window.teamPanes = panes;   // capture.js(⌘1 ⌘2 ⌘0 전체 펼쳐 찍기)가 쓴다
   // 질문 말풍선: 그 팀 칸 밖을 누르면 닫힘
   let leagueOf = {}, teamName = {}, teamShort = {}, teamLogo = {}, seasonsOfTeam = {};
 

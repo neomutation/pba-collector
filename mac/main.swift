@@ -130,7 +130,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let view = NSMenu(title: "보기")
         view.addItem(withTitle: "크게", action: #selector(zoomIn), keyEquivalent: "+")
         view.addItem(withTitle: "작게", action: #selector(zoomOut), keyEquivalent: "-")
-        view.addItem(withTitle: "원래 크기", action: #selector(zoomReset), keyEquivalent: "0")
+        let zr = view.addItem(withTitle: "원래 크기", action: #selector(zoomReset), keyEquivalent: "0")
+        zr.keyEquivalentModifierMask = [.command, .option]   // ⌘0 은 캡쳐(두 선수 전체 펼쳐 찍기, capture.js)가 쓴다
         view.addItem(.separator())
         // ⌘F = 캡쳐 폴더 열기, 전체 화면은 ⌃⌘F 로 (프바 앱 · 캐스터 앱 모두)
         let fs = view.addItem(withTitle: "전체 화면", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")

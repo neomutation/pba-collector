@@ -1,7 +1,8 @@
 // 앱 영역 캡쳐 (맥 앱에서만 · 프바 앱 · 캐스터 앱 모두): 찍은 그림은 클립보드로 → 다른 앱에 ⌘V
 //   ⌘C  커서가 있는 칩·항목 (바로 다시 누르면 한 단계 위 항목)   글자를 골라 놓았거나 입력칸에서는 원래 복사
 //       커서가 떠 있는 말풍선 안이면 그 말풍선 (바로 다시 누르면 말풍선 + 아래 항목)
-//   ⌘1 / ⌘2  지금 보이는 1번 / 2번 선수(팀) 영역 전체
+//   ⌘1 / ⌘2  1번 / 2번 선수(팀) 칸의 모든 상위·하위 키워드를 전부 펼쳐 위아래 안 잘리게 한 장으로 (찍은 뒤 원래 켜 둔 키워드로 되돌림)
+//   ⌘0  메인 화면에서 두 선수(팀) 모두 전부 펼쳐 한 장으로 (방송 요약 아님)
 //   ⌘A  지금 앱 화면 전체   입력칸에서는 원래 전체 선택
 //   찍은 그림은 /Users/당구/캡쳐 폴더에도 PNG 로 저장 (맥 앱이 저장)
 //   방송 요약(본 창 · 새 창 모두): 위쪽 '📷 캡쳐' = 보이는 요약 전체, 칸 제목 옆 📷 = 그 칸 전체
@@ -180,9 +181,66 @@
     const p = document.querySelector(id); return p && p.offsetParent ? p : null;
   };
 
+  // ── ⌘1 ⌘2 ⌘0: 모든 상위 · 하위 키워드를 켜 전부 펼친 채 한 장으로 ──
+  //  켜 둔 키워드 · 버튼과 상관없이: 세부 기록 칩 전부 → 칸마다 하위 키워드 전부 → 라운드별 · 세트별 보기 버튼 전부. 찍고 나면 원래 상태로 되돌린다
+  //  찍는 동안만 두 칸이 안에서 스크롤하지 않고 위아래로 쭉 늘어나게 해 페이지를 나눠 찍는다 (shootFull)
+  const st = document.createElement('style');
+  st.textContent = 'html.capexpand, html.capexpand body { height: auto !important; } body.capexpand .panes { flex: none !important; height: auto !important; } body.capexpand .pane { overflow: visible !important; }';
+  document.head.appendChild(st);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const instOf = p => { const m = /^(t?)pane([AB])$/.exec(p.id); return m ? ((m[1] ? window.teamPanes : window.indivPanes) || {})[m[2].toLowerCase()] : null; };
+  const KEEP = /^pba_(t?tiles_|secparts$|t?roundshow$|t?setshow$)/;
+  const snapOf = p => { const inst = instOf(p), ls = {}; Object.keys(localStorage).filter(k => KEEP.test(k)).forEach(k => { ls[k] = localStorage.getItem(k); });
+    return { inst, ls, opened: inst && inst.opened ? inst.opened.slice() : null, round: inst && inst.roundShow ? { ...inst.roundShow } : null, set: inst && inst.setShow ? { ...inst.setShow } : null }; };
+  const restoreOf = s => {
+    Object.keys(localStorage).filter(k => KEEP.test(k) && !(k in s.ls)).forEach(k => localStorage.removeItem(k));
+    Object.entries(s.ls).forEach(([k, v]) => localStorage.setItem(k, v));
+    const i = s.inst; if (!i) return;
+    if (s.opened) i.opened = s.opened; if (s.round) i.roundShow = s.round; if (s.set) i.setShow = s.set;
+    try { i.renderSecs(); } catch (e) {}
+  };
+  async function expandAll(p) {
+    p.querySelectorAll('[data-tile], [data-ttile]').forEach(t => { if (!t.classList.contains('on')) t.click(); });   // 상위 키워드(칩) 전부 열기
+    await frame();
+    for (let r = 0; r < 5; r++) {   // 하위 키워드: 칸의 스위치는 '켠 게 있으면 모두 끄기'라서 안 켜진 게 남으면 한 번 더
+      let did = false;
+      p.querySelectorAll('.sec').forEach(sec => {
+        const bs = [...sec.querySelectorAll('button[data-part]')]; if (!bs.length || bs.every(b => b.classList.contains('on'))) return;
+        const sw = sec.querySelector('[data-pswitch]'); if (sw) { sw.click(); did = true; }
+      });
+      await frame(); if (!did) break;
+    }
+    for (let r = 0; r < 6; r++) {   // 라운드별 · 세트별 보기 버튼(승률 · 에버 · 탈락 횟수 …) 전부 켜기 — 누르면 칸이 다시 그려지므로 하나씩
+      const b = [...p.querySelectorAll('[data-rs], [data-ss]')].find(x => !x.classList.contains('on')); if (!b) break;
+      b.click(); await frame();
+    }
+    await frame();
+  }
+  let dumping = false;
+  async function fullDump(k) {
+    if (busy || dumping) return;
+    const ps = (k === '0' ? ['A', 'B'] : [k === '1' ? 'A' : 'B']).map(paneOf).filter(Boolean);
+    if (!ps.length) { say('찍을 영역이 화면에 없습니다'); return; }
+    dumping = true; say('모든 키워드를 펼쳐서 찍는 중…');
+    const snaps = ps.map(snapOf), y0 = document.scrollingElement.scrollTop, team = document.body.classList.contains('teammode');
+    try {
+      for (const p of ps) await expandAll(p);
+      document.documentElement.classList.add('capexpand'); document.body.classList.add('capexpand');
+      document.scrollingElement.scrollTop = 0; await frame(); await frame();
+      const who = ps.map(h2Of).filter(Boolean).join(' vs '), kind = team ? '팀' : '선수';
+      await shootFull(k === '0' ? ps[0].parentElement : ps[0], k === '0' ? `두 ${kind} 전체` : `${kind} 전체`, [who, '전체 기록'].filter(Boolean).join(' '));
+      for (let i = 0; i < 100 && busy; i++) await sleep(100);   // 조각 이어 붙이기가 끝날 때까지
+      await sleep(300);
+    } finally {
+      document.documentElement.classList.remove('capexpand'); document.body.classList.remove('capexpand');
+      snaps.forEach(restoreOf);
+      await frame(); document.scrollingElement.scrollTop = y0; dumping = false;
+    }
+  }
+
   document.addEventListener('keydown', e => {
     if (!e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat) return;
-    const k = e.code === 'KeyC' ? 'c' : e.code === 'KeyA' ? 'a' : /^(Digit|Numpad)[12]$/.test(e.code) ? e.code.slice(-1) : null;
+    const k = e.code === 'KeyC' ? 'c' : e.code === 'KeyA' ? 'a' : /^(Digit|Numpad)[012]$/.test(e.code) ? e.code.slice(-1) : null;
     if (!k) return;
     const typing = e.target.closest && e.target.closest('input, select, textarea, [contenteditable]');
     if (k === 'c') {
@@ -208,9 +266,6 @@
       return;
     }
     if (k === 'a') { if (typing) return; e.preventDefault(); shoot({ l: 0, t: 0, w: innerWidth, h: innerHeight }, '화면 전체', nameOf(null, '화면 전체')); return; }
-    e.preventDefault();
-    const p = paneOf(k === '1' ? 'A' : 'B');
-    const who = p && p.querySelector('h2'), lab = `${k}번 ${document.body.classList.contains('teammode') ? '팀' : '선수'} 영역`;
-    shoot(p && visRect(p), lab, who ? `${txt(who)} ${document.body.classList.contains('teammode') ? '팀' : '선수'} 영역 전체` : lab);
+    e.preventDefault(); fullDump(k);
   }, true);
 })();
