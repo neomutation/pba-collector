@@ -1298,6 +1298,7 @@ function calc(gs) {
   o.tb = tb.length; o.tbW = tb.filter(g => g.tiebreak.win).length; o.tbRate = ratio(o.tbW, tb.length);
   // 세트 흐름 (서버가 붙인 lf · cl): 선제 리드 · 리드 유지 · 역전 · 세트 클러치 / 게임 클러치 = 풀세트 · 승부치기 경기 승률
   flowStats(o, sets);
+  clutchExtra(o, sg, sets);
 
   const dist = {};
   sg.forEach(g => { const k = `${g.sw}:${g.sl}`; dist[k] = (dist[k] || 0) + 1; });
@@ -1844,8 +1845,8 @@ document.addEventListener('mouseover', e => {
 document.addEventListener('mouseout', e => { if (tipFor && (!e.relatedTarget || !tipFor.contains(e.relatedTarget))) hideTip(); });
 addEventListener('scroll', scrollHide(hideTip), true); document.addEventListener('mousedown', e => { if (!touchOnTip(e.target)) hideTip(); });
 // 시즌 순서 버튼을 붙이는 세부 기록 칸 (개인투어)
-const ORD_SECS = new Set(['summary', 'tours', 'sets', 'bank', 'fb', 'score', 'round', 'games']);
-const MODE_SECS = new Set(['summary', 'tours', 'sets', 'bank', 'fb', 'score', 'round']);
+const ORD_SECS = new Set(['summary', 'tours', 'sets', 'clutch', 'bank', 'fb', 'score', 'round', 'games']);
+const MODE_SECS = new Set(['summary', 'tours', 'sets', 'clutch', 'bank', 'fb', 'score', 'round']);
 // 여러 시즌 표의 시즌 열 순서 (개인투어 · 팀리그 공통): 기본은 왼쪽부터 최신 → 과거, 칸 제목의 ⇄ 버튼으로 바꾼다 (통산 · 리그 평균 열 자리는 그대로)
 let SEASON_NEW_LEFT = localStorageGet('season_order') !== 'old';
 const sDir = (a, b) => SEASON_NEW_LEFT ? b - a : a - b;   // 시즌 비교 (⇄ 설정 따라)
@@ -2336,6 +2337,35 @@ function flowStats(o, xs) {
   o.lateN = c.length; o.lateW = W(c); o.setClutch = ratio(o.lateW, c.length);
   if (o.full != null) { o.gcN = (o.full || 0) + (o.tb || 0); o.gcW = (o.fullW || 0) + (o.tbW || 0); o.gameClutch = ratio(o.gcW, o.gcN); }
 }
+// 클러치 상세 (세트제 경기만): 키마다 o[키] = 승률, o[키+'N'] = 횟수, o[키+'W'] = 승수
+//  세트 클러치 = 이닝과 상관없이 두 선수 모두 목표 점수까지 PBA 5 · LPBA 4점 이내로 남은 채 이어진 세트 (서버가 붙인 s.cl)
+//   · clHi / clLo = 목표 점수가 높은 세트(PBA 15점 · LPBA 11점) / 낮은 세트(PBA 11점 · LPBA 9점, 마지막 세트)  · clNo1~7 = 세트 번호별
+//  게임 클러치 = 풀세트(마지막 세트까지 간 경기) + 승부치기 경기. gcT3 = 5전 3선승, gcT4 = 7전 4선승 경기만
+function clutchExtra(o, sg, sets) {
+  const put = (k, arr, w) => { const W = arr.filter(w).length; o[k + 'N'] = arr.length; o[k + 'W'] = W; o[k] = ratio(W, arr.length); };
+  // 긴 세트 / 짧은 세트 = 그 경기에서 가장 큰 목표 점수인지 (PBA 15 · 11점, LPBA 11 · 9점 — 종목 필드 없이도 같은 결과, 리그 전체 경기에도 그대로 씀)
+  const mg = new Map(); sg.forEach(g => mg.set(g, Math.max(0, ...(g.sets || []).map(x => x.gp || 0))));
+  const c = sets.filter(s => s.cl), hi = s => s.gp >= mg.get(s.g), win = s => s.win;
+  put('clHi', c.filter(hi), win); put('clLo', c.filter(s => !hi(s)), win);
+  for (let n = 1; n <= 7; n++) put('clNo' + n, c.filter(s => s.no === n), win);
+  const gc = sg.filter(g => { const h = Math.max(g.sw, g.sl), l = Math.min(g.sw, g.sl); return g.tiebreak || (h >= 2 && l === h - 1); }), gw = g => g.tiebreak ? g.tiebreak.win : g.win;
+  const T = g => g.target || (g.tiebreak ? Math.max(g.sw, g.sl) + 1 : Math.max(g.sw, g.sl));
+  put('gcT3', gc.filter(g => T(g) === 3), gw); put('gcT4', gc.filter(g => T(g) === 4), gw);
+  // 마무리 능력: 내 점수가 (목표 - 2)점(PBA 15점 세트 13점 · 11점 세트 9점 / LPBA 11점 세트 9점 · 9점 세트 7점)에 처음 닿은 뒤, 세트가 끝날 때까지 내가 더 친 샷(이닝) 수.
+  //  내가 끝냈든 상대가 끝냈든 센다. 그 이닝에서 바로 세트를 끝내 버려 (목표 - 2)점에 서 본 적이 없는 세트는 뺀다
+  const fin = sets.filter(s => typeof s.fin === 'number').map(s => ({ s, n: s.fin }));   // fin = 서버(server.rb add_flow!)가 세트마다 미리 계산 (리그 전체 경기에는 이닝별 득점이 없음)
+  const av = (k, a) => { o[k + 'N'] = a.length; o[k] = a.length ? a.reduce((t, x) => t + x.n, 0) / a.length : null; };
+  const fin1 = sets.filter(s => typeof s.fin1 === 'number').map(s => ({ s, n: s.fin1 }));   // 세트 포인트 직전((목표-1)점)에 닿은 뒤
+  put('fin1Conv', fin1.map(x => x.s), x => x.win); av('fin1Avg', fin1); av('fin1Hi', fin1.filter(x => hi(x.s))); av('fin1Lo', fin1.filter(x => !hi(x.s)));
+  // 분포: 도착 뒤 1샷 · 2샷 · 3샷 이상 만에 끝난 세트 (C = 세트 수, W = 그중 이긴 세트, 본값 = 도착 세트 중 비율)
+  const dist = (k, a) => [0, 1, 2, 3].forEach(b => { const s = a.filter(x => b < 3 ? x.n === b : x.n >= 3); o[k + b + 'N'] = a.length; o[k + b + 'C'] = s.length; o[k + b + 'W'] = s.filter(x => x.s.win).length; o[k + b] = a.length ? s.length / a.length : null; });
+  dist('finD', fin); dist('fin1D', fin1);
+  put('finConv', fin.map(x => x.s), x => x.win);
+  // 총 샷 수 · 샷당 마무리율 = 도착 뒤 내가 친 전체 샷 수 · (이긴 세트 ÷ 그 샷 수 = 샷 한 번당 세트를 내 손으로 끝낸 비율)
+  o.finTot = fin.length ? fin.reduce((s, x) => s + x.n, 0) : null; o.finPer = o.finTot ? o.finConvW / o.finTot : null;
+  o.fin1Tot = fin1.length ? fin1.reduce((s, x) => s + x.n, 0) : null; o.fin1Per = o.fin1Tot ? o.fin1ConvW / o.fin1Tot : null;
+  av('finAvg', fin); av('finHi', fin.filter(x => hi(x.s))); av('finLo', fin.filter(x => !hi(x.s))); av('finWin', fin.filter(x => x.s.win)); av('finLose', fin.filter(x => !x.s.win));
+}
 // 순위 말풍선 (반투명): 칸 오른쪽에 붙이고, 화면 밖이면 왼쪽으로
 const rkBub = document.createElement('div'); rkBub.className = 'rkbub'; rkBub.hidden = true; document.body.appendChild(rkBub);
 //  짧은 말풍선(가로 420 · 세로 170 이하)은 커서 바로 위에 띄운다 (위가 모자라면 커서 아래)
@@ -2442,15 +2472,19 @@ const ITEM_N = {
   bankWinRate: o => o.bankWin + o.bankLose, whRate: o => o.whW + o.whL, yeRate: o => o.yeW + o.yeL,
   firstSet: o => o.firstN, secondSet: o => o.secondN, whFirst: o => o.whFirstN, whSecond: o => o.whSecondN, yeFirst: o => o.yeFirstN, yeSecond: o => o.yeSecondN,
   fbSuccess: o => o.fbN, fbAvg: o => o.fbN, fbMulti: o => o.fbN, fb3: o => o.fbN, fb3Win: o => o.fb3, fbHitWin: o => o.fbHitN, fbMissWin: o => o.fbMissN,
+  setClutch: o => o.lateN, gameClutch: o => o.gcN, clHi: o => o.clHiN, clLo: o => o.clLoN, gcT3: o => o.gcT3N, gcT4: o => o.gcT4N,
+  finConv: o => o.finConvN, finPer: o => o.finConvN, fin1Per: o => o.fin1ConvN, finTot: o => o.finConvN, fin1Tot: o => o.fin1ConvN, finD0: o => o.finD0N, fin1D0: o => o.fin1D0N, finD1: o => o.finD1N, fin1D1: o => o.fin1D1N, finD2: o => o.finD2N, fin1D2: o => o.fin1D2N, finD3: o => o.finD3N, fin1D3: o => o.fin1D3N, fin1Conv: o => o.fin1ConvN, fin1Avg: o => o.fin1AvgN, fin1Hi: o => o.fin1HiN, fin1Lo: o => o.fin1LoN, finAvg: o => o.finAvgN, finHi: o => o.finHiN, finLo: o => o.finLoN, finWin: o => o.finWinN,
+  clNo1: o => o.clNo1N, clNo2: o => o.clNo2N, clNo3: o => o.clNo3N, clNo4: o => o.clNo4N, clNo5: o => o.clNo5N, clNo6: o => o.clNo6N, clNo7: o => o.clNo7N,
 };
 const ITEM_MIN = { all: 5, season: 3, tour: 3 };
+const ITEM_LOW = new Set(['finD0', 'fin1D0', 'finD3', 'fin1D3', 'finAvg', 'finHi', 'finLo', 'finWin', 'fin1Avg', 'fin1Hi', 'fin1Lo']);   // 낮을수록 좋은 항목 (마무리 샷 수)
 // 선수마다의 순위만 남겨 둔다 (대회는 수십 개라 선수별 기록 묶음은 저장하지 않음)
 function itemRanks(L, scope, season, kind = 'set') {
   const C = L.itemRk || (L.itemRk = {}), ck = kind + '|' + (scope === 'all' ? 'all' : scope + season);
   if (C[ck]) return C[ck];
   const list = rankTable(L, scope, season, kind, scope !== 'tour'), out = {};
   Object.entries(ITEM_N).forEach(([key, cnt]) => {
-    const xs = list.filter(x => cnt(x.o) >= ITEM_MIN[scope] && x.o[key] != null).sort((a, b) => b.o[key] - a.o[key]), by = {};
+    const xs = list.filter(x => cnt(x.o) >= ITEM_MIN[scope] && x.o[key] != null).sort((a, b) => ITEM_LOW.has(key) ? a.o[key] - b.o[key] : b.o[key] - a.o[key]), by = {};
     xs.forEach((x, i) => { by[x.id] = i && xs[i - 1].o[key] === x.o[key] ? by[xs[i - 1].id] : i + 1; });
     out[key] = { by, of: xs.length };
   });
@@ -2462,9 +2496,9 @@ const IRK_L = [];
 function irkBubble(spec) {
   const [li, key, scope, season0, kind, pid] = spec.split('|'), L = IRK_L[+li]; if (!L || !ITEM_N[key]) return '';
   const season = scope === 'all' ? null : scope === 'season' ? +season0 : season0;
-  const def = [...ROWS.bank, ...ROWS.fb].find(r => r[0] === key) || [key, key, pct, ''], [, name, fmt, desc] = def, cnt = ITEM_N[key], min = ITEM_MIN[scope];
-  const xs = rankTable(L, scope, season, kind, scope !== 'tour').filter(x => cnt(x.o) >= min && x.o[key] != null).sort((a, b) => b.o[key] - a.o[key] || cnt(b.o) - cnt(a.o));
-  const rkOf = x => 1 + xs.filter(y => y.o[key] > x.o[key]).length, i = xs.findIndex(x => x.id === pid);
+  const def = [...ROWS.bank, ...ROWS.fb, ...ROWS.clutch, ...Object.values(clutchRows('PBA')).flat()].find(r => r[0] === key) || [key, key, pct, ''], [, name, fmt, desc] = def, cnt = ITEM_N[key], min = ITEM_MIN[scope];
+  const xs = rankTable(L, scope, season, kind, scope !== 'tour').filter(x => cnt(x.o) >= min && x.o[key] != null).sort((a, b) => (ITEM_LOW.has(key) ? a.o[key] - b.o[key] : b.o[key] - a.o[key]) || cnt(b.o) - cnt(a.o));
+  const rkOf = x => 1 + xs.filter(y => ITEM_LOW.has(key) ? y.o[key] < x.o[key] : y.o[key] > x.o[key]).length, i = xs.findIndex(x => x.id === pid);
   const sub = o => key === 'fb3' ? `${o.fbN}회 중` : `${cnt(o)}회`;
   const row = (x, cls = '') => `<tr class="${cls}${x.id === pid ? ' mine' : ''}"><td>${rkOf(x)}</td><td>${esc(x.name)}</td><td>${fmt(x.o[key])} <small style="color:var(--sub);font-weight:500">${sub(x.o)}</small></td></tr>`;
   const tg = scope === 'tour' ? L.games.find(g => g.tour === season) : null;
@@ -2572,7 +2606,11 @@ const ROWS = {
     ['fbHitWin', '초성승', pct, '초구 득점한 세트 승률'],
     ['fbMissWin', '초실승', pct, '초구 실패한 세트 승률'],
   ],
-  score: [
+  clutch: [   // 순위 말풍선 · 이름 찾기용 (종목별 점수 이름은 clutchRows)
+    ['setClutch', '세트 클러치', pct, '클러치 세트(두 선수 모두 PBA 5 · LPBA 4점 이내 남음) 승률'], ['clHi', '긴 세트 클러치', pct, 'PBA 15점 · LPBA 11점 세트의 클러치 세트 승률'], ['clLo', '마지막 세트 클러치', pct, 'PBA 11점 · LPBA 9점 세트(결정 세트)의 클러치 세트 승률'],
+    ['gameClutch', '게임 클러치', pct, '풀세트 · 승부치기 경기 승률'], ['gcT3', '5전 3선승 게임 클러치', pct, '5전 3선승 경기 중 풀세트 · 승부치기 승률'], ['gcT4', '7전 4선승 게임 클러치', pct, '7전 4선승 경기 중 풀세트 · 승부치기 승률'],
+    ...[1, 2, 3, 4, 5, 6, 7].map(n => ['clNo' + n, `${n}세트 클러치`, pct, `${n}세트의 클러치 세트 승률`]),
+  ],  score: [
     ['ptRatio', '득실비', f3, '내 득점 ÷ 상대 득점. 1보다 크면 넣은 점수가 더 많음, 1보다 작으면 내준 점수가 더 많음', o => `${o.pts}:${o.oppPts}`],
     ['expRatio', '기대 득실비', f3, '내 에버 ÷ 리그 평균 에버. 상대가 리그 평균만큼 쳤을 때 나올 득실비'],
     ['ratioGap', '득실비 차이', f3, '실제 득실비 − 기대 득실비. + 면 에버에 비해 상대 득점이 적었고, − 면 상대 득점이 많았다'],
@@ -2614,7 +2652,29 @@ function summaryTip(rk, col, i, key, v, better, fmt, hasLg) {
 }
 // rk = { L, pid, seasons } 를 주면 숫자 칸 말풍선 = 리그 평균 · 이 선수 순위만 (시즌 요약)
 //  rankOfCell(key, i) 를 주면 칸 맨 아랫줄에 순위 (뱅킹 · 초구 칩)
-function seasonTable(rows, cols, mode = 'self', rk, rankOfCell) {
+// 클러치 칩 표 (종목마다 세트 점수 이름이 다름): { set, game, no }
+function clutchRows(type) {
+  const hiG = type === 'LPBA' ? 11 : 15, loG = type === 'LPBA' ? 9 : 11, R = (k, l, d, w = 'N') => [k, l, pct, d, o => o[k + 'N'] != null ? `${o[k + 'W']}/${o[k + 'N']}` : ''], D = (k, l, d, low) => [k, l, pct, d, o => o[k + 'N'] != null ? `${o[k + 'C']}세트 · 승${o[k + 'W']} 패${o[k + 'C'] - o[k + 'W']}` : '', low], F = (k, l, d) => [k, l, f2, d, o => o[k + 'N'] != null ? `${o[k + 'N']}세트` : '', 'low'];
+  return {
+    set: [['setClutch', '세트 클러치', pct, '이닝과 상관없이 두 선수 모두 목표 점수까지 PBA 5점 · LPBA 4점 이내로 남은 채 세트가 이어진 세트의 승률', o => `${o.lateW}/${o.lateN}`],
+      R('clHi', `${hiG}점 세트`, `목표 ${hiG}점 세트의 클러치 승률`), R('clLo', `${loG}점 세트 (마지막 세트)`, `목표 ${loG}점 세트(5세트제 5세트 · 7세트제 7세트)의 클러치 승률`)],
+    game: [['gameClutch', '게임 클러치', pct, '풀세트(마지막 세트까지 간 경기) · 승부치기 경기 승률', o => `${o.gcW}/${o.gcN}`],
+      R('gcT3', '5전 3선승', '3선승 경기 중 풀세트 · 승부치기 승률'), R('gcT4', '7전 4선승', '4선승 경기 중 풀세트 · 승부치기 승률')],
+    no: [1, 2, 3, 4, 5, 6, 7].map(n => R('clNo' + n, `${n}세트`, `${n}세트의 클러치 세트 승률`)),
+    fin: [D('finD0', `내 샷 없이 상대가 끝냄 · ${hiG - 2}점 도착`, `${hiG - 2}점에 닿은 뒤 내 차례가 다시 오기 전에 상대가 세트를 끝낸 비율 (무조건 진 세트)`),
+      D('finD1', `1샷 만에 끝 · ${hiG - 2}점 도착`, `${hiG - 2}점(목표-2점)에 닿은 세트 중 1샷 만에 끝난 비율 (세트 수 · 이긴/진 세트는 아래 칸)`),
+      D('finD2', `2샷 만에 끝 · ${hiG - 2}점 도착`, `${hiG - 2}점(목표-2점)에 닿은 세트 중 2샷 만에 끝난 비율 (세트 수 · 이긴/진 세트는 아래 칸)`),
+      D('finD3', `3샷 이상 걸림 · ${hiG - 2}점 도착`, `${hiG - 2}점(목표-2점)에 닿은 세트 중 3샷 이상 걸림난 비율 (세트 수 · 이긴/진 세트는 아래 칸)`, 'low'),
+      ['finTot', `도착 후 총 샷 수 · ${hiG - 2}점 도착`, int, `${hiG - 2}점(목표-2점)에 닿은 세트들에서 도착 뒤 내가 친 샷(이닝) 총합`, o => o.finConvN != null ? `${o.finConvN}세트 · 이긴 ${o.finConvW}` : ''],
+      ['finPer', `${hiG - 2}마무리%`, pct, `이긴 세트 ÷ 도착 뒤 내가 친 총 샷 수 = 샷 한 번당 세트를 내 손으로 끝낸 비율 (높을수록 효율적)`, o => o.finTot != null ? `${o.finConvW}승 / ${o.finTot}샷` : ''],
+      D('fin1D0', `내 샷 없이 상대가 끝냄 · ${hiG - 1}점 도착`, `${hiG - 1}점에 닿은 뒤 내 차례가 다시 오기 전에 상대가 세트를 끝낸 비율 (무조건 진 세트)`),
+      D('fin1D1', `1샷 만에 끝 · ${hiG - 1}점 도착`, `${hiG - 1}점(목표-1점)에 닿은 세트 중 1샷 만에 끝난 비율 (세트 수 · 이긴/진 세트는 아래 칸)`),
+      D('fin1D2', `2샷 만에 끝 · ${hiG - 1}점 도착`, `${hiG - 1}점(목표-1점)에 닿은 세트 중 2샷 만에 끝난 비율 (세트 수 · 이긴/진 세트는 아래 칸)`),
+      D('fin1D3', `3샷 이상 걸림 · ${hiG - 1}점 도착`, `${hiG - 1}점(목표-1점)에 닿은 세트 중 3샷 이상 걸림난 비율 (세트 수 · 이긴/진 세트는 아래 칸)`, 'low'),
+      ['fin1Tot', `도착 후 총 샷 수 · ${hiG - 1}점 도착`, int, `${hiG - 1}점(목표-1점)에 닿은 세트들에서 도착 뒤 내가 친 샷(이닝) 총합`, o => o.fin1ConvN != null ? `${o.fin1ConvN}세트 · 이긴 ${o.fin1ConvW}` : ''],
+      ['fin1Per', `${hiG - 1}마무리%`, pct, `이긴 세트 ÷ 도착 뒤 내가 친 총 샷 수 = 샷 한 번당 세트를 내 손으로 끝낸 비율 (높을수록 효율적)`, o => o.fin1Tot != null ? `${o.fin1ConvW}승 / ${o.fin1Tot}샷` : '']],
+  };
+}function seasonTable(rows, cols, mode = 'self', rk, rankOfCell) {
   const calcs = cols.map(c => ({ ...(rk && rk.kind === 'sum' ? sumWL(calc(c.games), c.games) : calc(c.games)), ...(c.extra || {}) }));
   calcs.forEach((o, i) => { o.dominance = dominanceOf(o, cols[i].league); ratioStats(o, cols[i].games, cols[i].league); });   // 게임 지배력은 그 열의 리그 평균이 있어야 계산된다
   const lg = mode === 'league' && cols[cols.length - 1].league;
@@ -2923,7 +2983,8 @@ const rkTable = !rkSeasons.length && !p.prize ? '' : `<div class="tw"><table cla
     const allK = calc(KINDS[0][2]), cNowK = calc(KINDS[0][2].filter(g => g.season === sNow)), cTK = calc(ct ? KINDS[0][2].filter(g => g.tour === ct.code) : []);
     // 끝내기 장타: 통산 칸은 통산만, 시즌 칸은 이번 시즌만 요약 말풍선 (순위 글자에 커서)
     const gNow = games.filter(g => g.season === sNow);
-    const f5Row = `<tr><th>끝내기 장타</th>${mv(`${allK.f5 || 0}회`, f5Rk('all'), '', '', f5H(games, '통산', [['통산', games, 'all']]))}${mv(cNowK.games ? `${cNowK.f5 || 0}회` : '', cNowK.games ? f5Rk('season') : '', '', '', f5H(gNow, `${seasonLabel(sNow)} 시즌`, [[`${seasonLabel(sNow)} 시즌`, gNow, 'season']]))}${mv(cTK.games ? `${cTK.f5 || 0}회` : '').replace('<td', `<td${ct ? f5T(games.filter(g => g.tour === ct.code), tourShort(ct.seq), [[tourShort(ct.seq), games.filter(g => g.tour === ct.code)]]) : ''}`)}</tr>`;
+    // 클러치: 세트 클러치 승률 / 게임 클러치 승률 (아래 작은 글씨 = 이긴/전체), 자세한 건 세부 기록 '클러치' 칩
+    const clTr = (a, sN, tN) => `<tr><th>클러치</th>${[a, sN, tN].map(o => o && (o.lateN || o.gcN) ? mv(`${o.lateN ? pct(o.setClutch) : '–'} / ${o.gcN ? pct(o.gameClutch) : '–'}`, `${o.lateW}/${o.lateN} · ${o.gcW || 0}/${o.gcN || 0}`) : mv('')).join('')}</tr>`;    const f5Row = `<tr><th>끝내기 장타</th>${mv(`${allK.f5 || 0}회`, f5Rk('all'), '', '', f5H(games, '통산', [['통산', games, 'all']]))}${mv(cNowK.games ? `${cNowK.f5 || 0}회` : '', cNowK.games ? f5Rk('season') : '', '', '', f5H(gNow, `${seasonLabel(sNow)} 시즌`, [[`${seasonLabel(sNow)} 시즌`, gNow, 'season']]))}${mv(cTK.games ? `${cTK.f5 || 0}회` : '').replace('<td', `<td${ct ? f5T(games.filter(g => g.tour === ct.code), tourShort(ct.seq), [[tourShort(ct.seq), games.filter(g => g.tour === ct.code)]]) : ''}`)}</tr>`;
     const mHead = `<thead><tr><th></th><th>통산</th><th>${esc(seasonLabel(sNow))} 시즌</th><th>${ct ? esc(tourShort(ct.seq)) : '대회'}</th></tr></thead>`;
     const mTab = (k, gs) => {
       const gS = gs.filter(g => g.season === sNow), gT = ct ? gs.filter(g => g.tour === ct.code) : [];
@@ -2937,7 +2998,7 @@ const rkTable = !rkSeasons.length && !p.prize ? '' : `<div class="tw"><table cla
       const f5Tr = `<tr><th>끝내기 장타</th>${mv(a.games ? `${a.f5 || 0}회` : '', f5Rk('all', k), '', '', f5H(gs, `통산 · ${kl}`, [['통산', gs, 'all', k]]))}${mv(sN.games ? `${sN.f5 || 0}회` : '', sN.games ? f5Rk('season', k) : '', '', '', f5H(gS, `${seasonLabel(sNow)} 시즌 · ${kl}`, [[`${seasonLabel(sNow)} 시즌`, gS, 'season', k]]))}${mv(tN.games ? `${tN.f5 || 0}회` : '').replace('<td', `<td${ct ? f5T(gT, `${tourShort(ct.seq)} · ${kl}`, [[tourShort(ct.seq), gT]]) : ''}`)}</tr>`;
       return `<table class="musttab" data-mkind="${k}"${k === mKind ? '' : ' hidden'}>${mHead}<tbody>${MUST.map(([key, label, fmt]) =>
         `<tr><th>${label}</th>${mv(a.games ? fmt(a[key]) : '', a.games ? rkAllTxt(key, k) : '', LK && gapH(a[key], LK[key], fmt), hk(key + '|all'))}${mv(n(sN) ? fmt(sN[key]) : '', n(sN) ? rkTxt('season', key, '시즌') : '', LS && gapH(sN[key], LS[key], fmt), hk(key + '|season'))}${mv(n(tN) ? fmt(tN[key]) : '', n(tN) ? rkTxt('tour', key, '대회') : '')}</tr>`).join('')}
-        ${f5Tr}</tbody></table>`;
+        ${f5Tr}${clTr(a, sN, tN)}</tbody></table>`;
     };
     const mBtns = `<div class="bcseg mkind">${KINDS.map(([k, l, gs]) => `<button data-mkind-b="${k}" class="${k === mKind ? 'on' : ''}"${gs.length ? '' : ' disabled title="경기 없음"'}>${l}</button>`).join('')}</div>`;
     const must = `<div class="must"><div class="mtitle">기본 기록</div>${mBtns}<div class="tw"><table class="musttab" data-mkind="all"${mKind === 'all' ? '' : ' hidden'}>${mHead}<tbody>
@@ -2951,7 +3012,7 @@ const rkTable = !rkSeasons.length && !p.prize ? '' : `<div class="tw"><table cla
         }
         return `<tr><th>${label}</th>${mv(stv(sk, fmt) || fmt(allK[key]), rkAllTxt(key), LA && gapH(num(st, sk, fmt) ?? allK[key], LA[key], fmt), key + '|all')}${(() => { const LS = seasonAvg(), sv = num(OS, ok, fmt) ?? cNowK[key], side = (s1 || cNowK.games) && LS ? gapH(sv, LS[key], fmt) : '';
           return s1 ? mv(s1[0], s1[1], side, key + '|season') : mv(cNowK.games ? fmt(cNowK[key]) : '', '', side, key + '|season'); })()}${t1 ? mv(t1[0], t1[1]) : mv(cTK.games ? fmt(cTK[key]) : '')}</tr>`;
-      }).join('')}${f5Row}</tbody></table>${KINDS.slice(1).map(([k, , gs]) => mTab(k, gs)).join('')}</div></div>`;
+      }).join('')}${f5Row}${clTr(allK, cNowK, cTK)}</tbody></table>${KINDS.slice(1).map(([k, , gs]) => mTab(k, gs)).join('')}</div></div>`;
     // 최고 성적 D-day: 마지막 우승(결승 승) · 결승 진출 · 준결승 진출 경기 날짜부터 오늘까지 며칠 (기권 경기 포함, 날짜 없는 경기 제외)
     const dday = pred => { const g = this.data.allGames.filter(x => x.date && pred(x)).pop(); return g ? { g, n: Math.floor((Date.now() - new Date(g.date + 'T00:00:00')) / 864e5) } : null; };
     const isFin = g => g.round_code === 2 || g.round_raw === '결승', isSemi = g => g.round_code === 4 || g.round_raw === '준결승' || g.round_raw === '4강';
@@ -2977,7 +3038,8 @@ const rkTable = !rkSeasons.length && !p.prize ? '' : `<div class="tw"><table cla
         `<div data-plabel="성적" data-psub>${this.tourGrid(seasons, tours, res)}</div><div data-plabel="기록" data-psub>${this.tourRecords(seasons, tours, res, sm('tours'))}</div>`],
       ['sets', '🎯', '세트별 기록', '세트 번호별 · 스코어 상황별 에버 · 승률 · 초구, 세트 흐름', () =>
         `<div data-plabel="세트 번호별">${this.setNoGrid(cols, sm('sets'))}</div><div data-plabel="스코어 상황별">${this.stateGrid(cols, sm('sets'))}</div><div data-plabel="세트 흐름" data-psub data-pbox>${this.flowSummary(cols) + this.flowSection(cols, sm('sets'))}</div>`],
-      ['bank', '🎱', '뱅킹·공 색·선후공', hint('bank'), () => this.sumTables(ROWS.bank, cols, colSeasons, sm('bank'), false, true)],
+      ['clutch', '🔥', '클러치', '세트 클러치(15·11점 세트 따로, 세트 번호별) · 게임 클러치(5전 3선승 · 7전 4선승 따로) — 이닝 무관, 둘 다 PBA 5 · LPBA 4점 이내 남은 세트', () => { const CR = clutchRows(p.type), T = r => this.sumTables(r, cols, colSeasons, sm('clutch'), false, true);
+        return `<div data-plabel="세트 클러치">${T(CR.set)}</div><div data-plabel="게임 클러치">${T(CR.game)}</div><div data-plabel="세트 번호별">${T(CR.no)}</div><div data-plabel="마무리 능력">${T(CR.fin)}</div>`; }],      ['bank', '🎱', '뱅킹·공 색·선후공', hint('bank'), () => this.sumTables(ROWS.bank, cols, colSeasons, sm('bank'), false, true)],
       ['fb', '⚡', '초구', hint('fb'), () => this.sumTables(ROWS.fb, cols, colSeasons, sm('fb'), false, true) + `<div class="subhead" style="margin-top:8px"><b>대회별 초구</b> · 시즌을 누르면 펼쳐집니다</div>` + this.fbTours(seasons, tours, res, sm('fb'))],
       ['score', '📈', '득점 패턴', '득실 · 장타 · 중타 (이닝 기록 기준)', () => this.sumTables(ROWS.score, cols, colSeasons, sm('score')) + this.setNoScore(cols) + this.ratioTop(sNow)],
       ['round', '🪜', '라운드별', '승률 · 에버리지 · 탈락 횟수', () => this.roundTable(cols, sm('round'))],
@@ -4397,6 +4459,26 @@ async function renderBroadcast() {
     ['리드 유지율', st3('leadKeep', pct, o => `${o.leadKW}/${o.leadFN}`)], ['역전률', st3('comeback', pct, o => `${o.leadAW}/${o.leadAN}`)],
     ['세트 클러치<small>둘 다 5 · 4점 이내 남음</small>', st3('setClutch', pct, o => `${o.lateW}/${o.lateN}`)],
     ['게임 클러치<small>풀세트 · 승부치기</small>', st3('gameClutch', pct, o => `${o.gcW}/${o.gcN}`)],
+    ...(() => { const hiG = A.player.type === 'LPBA' ? 11 : 15, loG = A.player.type === 'LPBA' ? 9 : 11, W = k => o => o[k + 'N'] != null ? `${o[k + 'W']}/${o[k + 'N']}` : '', S = k => o => o[k + 'N'] != null ? `${o[k + 'N']}세트` : '', DD = k => o => o[k + 'C'] != null ? `${o[k + 'C']}세트 · 승${o[k + 'W']} 패${o[k + 'C'] - o[k + 'W']}` : '';
+      return [['#클러치 세부 (세트 · 게임)'],
+        [`${hiG}점 세트 클러치`, st3('clHi', pct, W('clHi'))], [`${loG}점 세트 클러치<small>마지막 세트</small>`, st3('clLo', pct, W('clLo'))],
+        ['5전 3선승 게임 클러치', st3('gcT3', pct, W('gcT3'))], ['7전 4선승 게임 클러치', st3('gcT4', pct, W('gcT4'))],
+        ...[1, 2, 3, 4, 5, 6, 7].map(n => [`${n}세트 클러치`, st3('clNo' + n, pct, W('clNo' + n))]),
+        [`#마무리 능력 · ${hiG - 2}점 도착 후 (${loG - 2}점: 마지막 세트)`],
+        ['내 샷 없이 상대가 끝냄', st3('finD0', pct, DD('finD0'))],
+        ['1샷 만에 끝', st3('finD1', pct, DD('finD1'))],
+        ['2샷 만에 끝', st3('finD2', pct, DD('finD2'))],
+        ['3샷 이상 걸림', st3('finD3', pct, DD('finD3')), 'low'],
+        ['도착 후 총 샷 수<small>세트 · 이긴 세트</small>', st3('finTot', int, o => o.finConvN != null ? `${o.finConvN}세트 · 이긴 ${o.finConvW}` : '')],
+        [`${hiG - 2}마무리%<small>이긴 세트 ÷ 총 샷</small>`, st3('finPer', pct, o => o.finTot != null ? `${o.finConvW}승 / ${o.finTot}샷` : '')],
+        [`#마무리 능력 · ${hiG - 1}점 도착 후 (${loG - 1}점: 마지막 세트)`],
+        ['내 샷 없이 상대가 끝냄', st3('fin1D0', pct, DD('fin1D0'))],
+        ['1샷 만에 끝', st3('fin1D1', pct, DD('fin1D1'))],
+        ['2샷 만에 끝', st3('fin1D2', pct, DD('fin1D2'))],
+        ['3샷 이상 걸림', st3('fin1D3', pct, DD('fin1D3')), 'low'],
+        ['도착 후 총 샷 수<small>세트 · 이긴 세트</small>', st3('fin1Tot', int, o => o.fin1ConvN != null ? `${o.fin1ConvN}세트 · 이긴 ${o.fin1ConvW}` : '')],
+        [`${hiG - 1}마무리%<small>이긴 세트 ÷ 총 샷</small>`, st3('fin1Per', pct, o => o.fin1Tot != null ? `${o.fin1ConvW}승 / ${o.fin1Tot}샷` : '')],
+      ]; })(),
     ['세트 득실비', st3('setRatio', f3, o => `${o.setW}-${o.setL}`)], ['게임 지배력<small>리그 평균 = 100</small>', st3('dominance', f1)],
   ])) + '</div>';
 

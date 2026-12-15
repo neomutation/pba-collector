@@ -43,13 +43,20 @@ def set_flow(mine, theirs, first, lead, gp, cln)
   end
   { 'lf' => lf, 'cl' => thr ? cl : nil, 'lt' => lt }
 end
-# 상대 쪽 세트 기록(JSON 문자열)과 맞춰 세트마다 lf · cl 을 붙인다
+# 상대 쪽 세트 기록(JSON 문자열)과 맞춰 세트마다 lf · cl · fin 을 붙인다
 #  f5: 5+F = 마지막 이닝에 5점 이상 연속 득점으로 목표 점수를 채워 세트를 끝냈으면 그 마지막 이닝 득점 (끝내기 장타 에버 계산용)
 def add_flow!(sets, opp_raw, type)
   opp = (JSON.parse(opp_raw || '[]') rescue [])
   sets.each do |s|
     r = s['runs_list']
     s['f5'] = r.last.to_i if r.is_a?(Array) && !r.empty? && r.last.to_i >= 5 && s['gp'].to_i > 0 && r.sum(&:to_i) >= s['gp'].to_i
+    # fin: 마무리 샷 수 = 내 점수가 (목표-2)점에 처음 닿은 뒤 세트가 끝날 때까지 내가 더 친 샷(이닝) 수. 그 이닝에 바로 세트가 끝났으면(서 본 적 없음) 없음
+    if r.is_a?(Array) && s['gp'].to_i > 2
+      c = 0; k = r.index { |v| c += v.to_i; c >= s['gp'].to_i - 2 }
+      s['fin'] = r.size - 1 - k if k && (k < r.size - 1 || !s['win'])   # 도착한 이닝이 내 마지막 이닝인데 진 세트 = 내 샷 없이 상대가 바로 끝냄 (0샷). 이긴 세트면 그 이닝에 바로 끝낸 것이라 뺌
+      c = 0; k = r.index { |v| c += v.to_i; c >= s['gp'].to_i - 1 }   # fin1: (목표-1)점 = 세트 포인트 직전에 닿은 뒤
+      s['fin1'] = r.size - 1 - k if k && (k < r.size - 1 || !s['win'])
+    end
     o = opp.find { |x| x['no'] == s['no'] } or next
     f = set_flow(s['runs_list'], o['runs_list'], s['first'], LEAD_PTS[type], s['gp'], CLUTCH_PTS[type]) or next
     s.merge!(f)

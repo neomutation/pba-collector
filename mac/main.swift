@@ -236,6 +236,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if cmd.hasPrefix("cappart:") { capturePart(m.webView ?? web, String(cmd.dropFirst(8))); return }
         if cmd.hasPrefix("capend:") { captureEnd(m.webView ?? web, String(cmd.dropFirst(7))); return }
         if cmd.hasPrefix("capsave:") { captureSave(m.webView ?? web, String(cmd.dropFirst(8))); return }
+        if cmd.hasPrefix("textcopy:") {   // 'textcopy:이름\n내용' → 클립보드(글자) + /Users/당구/캡쳐/'날짜 이름.md' (캡쳐 단축키 ⌘T, capture.js)
+            let body = String(cmd.dropFirst(9)), nl = body.firstIndex(of: "\n") ?? body.endIndex
+            let label = safeLabel(String(body[..<nl]))
+            let text = nl < body.endIndex ? String(body[body.index(after: nl)...]) : ""
+            let pb = NSPasteboard.general; pb.clearContents(); pb.setString(text, forType: .string)
+            let dir = URL(fileURLWithPath: "/Users/당구/캡쳐"); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd"
+            var url = dir.appendingPathComponent("\(df.string(from: Date())) \(label).md"), n = 2
+            while FileManager.default.fileExists(atPath: url.path) { url = dir.appendingPathComponent("\(df.string(from: Date())) \(label) \(n).md"); n += 1 }
+            let ok = (try? text.write(to: url, atomically: true, encoding: .utf8)) != nil
+            (m.webView ?? web).evaluateJavaScript("window.pbaTextCopyDone && pbaTextCopyDone(\(ok))")
+            return
+        }
         if cmd.hasPrefix("savetext:") {   // 'savetext:폴더|파일이름\n내용' → 대진 데이터 폴더에 글자 파일
             let body = String(cmd.dropFirst(9)), nl = body.firstIndex(of: "\n") ?? body.endIndex
             let head = body[..<nl].split(separator: "|", maxSplits: 1).map(String.init)
@@ -357,7 +370,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         } else if let a = autoActivity { ProcessInfo.processInfo.endActivity(a); autoActivity = nil }
     }
     // 그림 → 클립보드 + /Users/당구/캡쳐/'날짜 이름.png'
-    func saveCapture(_ cg: CGImage, size: NSSize, label: String) -> Bool {
+    // 파일 이름: 쓸 수 없는 글자(/ : 줄바꿈 등)는 -, 너무 길면(맥은 255바이트) 앞 60자만 — 긴 이름이면 그림은 클립보드에만 가고 폴더 저장이 실패했었다
+    func safeLabel(_ s: String) -> String {
+        var t = s.components(separatedBy: CharacterSet(charactersIn: "/:\\?*\"<>|").union(.controlCharacters.union(.newlines))).joined(separator: "-").trimmingCharacters(in: .whitespaces)
+        if t.count > 60 { t = String(t.prefix(60)) }
+        return t.isEmpty ? "캡쳐" : t
+    }
+    func saveCapture(_ cg: CGImage, size: NSSize, label label0: String) -> Bool {
+        let label = safeLabel(label0)
         let rep = NSBitmapImageRep(cgImage: cg)
         rep.size = size                     // 레티나 해상도 그대로, 붙여 넣으면 화면에서 본 크기로
         guard let png = rep.representation(using: .png, properties: [:]) else { return false }

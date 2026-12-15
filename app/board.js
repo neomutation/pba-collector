@@ -169,7 +169,32 @@
     { k: 'bank', l: '뱅크샷 득점 비율', v: x => x.o.bank, f: pct, c: x => `${x.o.bankN}개`, n: x => x.o.games, min: [10, 30], note: '득점 중 뱅크샷 득점 비율 (개인투어 자료에는 뱅크샷 시도 수가 없어 성공률 대신). 시즌 10경기 · 통산 30경기 이상 (세트제 + 25점 단판 모든 경기).' },
     { k: 'setRatio', l: '세트 득실비', v: x => x.oS.setRatio, f: f3, c: x => `${x.oS.setW}-${x.oS.setL}`, n: x => x.oS.games, min: [10, 30], note: '세트제 경기의 딴 세트 ÷ 내준 세트 (25점 단판 제외). 시즌 10경기 · 통산 30경기 이상 (세트제 경기 수).' },
     { k: 'ptRatio', l: '점수득실비', v: x => x.o.ptRatio, f: f3, c: x => `${x.o.games}경기`, n: x => x.o.games, min: [10, 30], note: '득점 ÷ 실점. 시즌 10경기 · 통산 30경기 이상 (세트제 + 25점 단판 모든 경기).' },
-    { k: 'clutch', l: '클러치 승률', v: x => x.oS.setClutch, f: pct, c: x => `${x.oS.lateW}/${x.oS.lateN}`, n: x => x.oS.lateN, min: [5, 15], note: '이닝과 상관없이 두 선수 모두 목표 점수까지 PBA 5점 · LPBA 4점 이내로 남은 채 이어진 세트의 승률 (세트제 경기만). 시즌 5세트 · 통산 15세트 이상.' },
+    // ── 클러치 묶음 (세트제 경기만): 세트 클러치(15 · 11점 세트 따로, 세트 번호별) · 게임 클러치(5전 3선승 · 7전 4선승 따로). 키는 index.html clutchExtra ──
+    { k: 'clutch', l: '세트 클러치', v: x => x.oS.setClutch, f: pct, c: x => `${x.oS.lateW}/${x.oS.lateN}`, n: x => x.oS.lateN, min: [5, 15], note: '이닝과 상관없이 두 선수 모두 목표 점수까지 PBA 5점 · LPBA 4점 이내로 남은 채 이어진 세트의 승률 (세트제 경기만). 시즌 5세트 · 통산 15세트 이상.' },
+    ...(() => {
+      const C = (k, l, key, N, W, min, note) => ({ k, get l() { return typeof l === 'function' ? l() : l; }, v: x => x.oS[key], f: pct, c: x => `${x.oS[W]}/${x.oS[N]}`, n: x => x.oS[N], min, tie: x => x.oS[N], get note() { return `${typeof note === 'function' ? note() : note} 시즌 ${min[0]}번 · 통산 ${min[1]}번 이상.`; } });
+      const hiG = () => V.type === 'LPBA' ? 11 : 15, loG = () => V.type === 'LPBA' ? 9 : 11;
+      return [
+        C('gcl', '게임 클러치', 'gameClutch', 'gcN', 'gcW', [2, 5], '풀세트(마지막 세트까지 간 경기) · 승부치기 경기 승률.'),
+        C('gcl3', '게임 클러치 5전 3선승', 'gcT3', 'gcT3N', 'gcT3W', [2, 5], '5전 3선승 경기 중 풀세트 · 승부치기 승률.'),
+        C('gcl4', '게임 클러치 7전 4선승', 'gcT4', 'gcT4N', 'gcT4W', [2, 4], '7전 4선승 경기 중 풀세트 · 승부치기 승률.'),
+        C('clHi', () => `${hiG()}점 세트 클러치`, 'clHi', 'clHiN', 'clHiW', [3, 8], () => `목표 ${hiG()}점 세트의 클러치 세트 승률 (괄호 = 이긴/클러치 세트).`),
+        C('clLo', () => `${loG()}점 세트 클러치`, 'clLo', 'clLoN', 'clLoW', [3, 8], () => `목표 ${loG()}점 세트(마지막 결정 세트)의 클러치 세트 승률.`),
+        ...[
+          ['fd0', () => `내 샷 없이 상대가 끝냄 · ${hiG() - 2}점 도착`, 'finD0', true, '(목표-2)점에 닿은 뒤 내 차례가 다시 오기 전에 상대가 세트를 끝낸 세트의 비율 (진 세트). 괄호 = 그런 세트 / 도착 세트. 낮을수록 위.'],
+          ['fd1', () => `1샷 만에 끝 · ${hiG() - 2}점 도착`, 'finD1', false, '(목표-2)점에 닿은 세트 중 도착 뒤 1샷 만에 끝난 세트의 비율. 괄호 = 그런 세트 / 도착 세트. '],
+          ['fd2', () => `2샷 만에 끝 · ${hiG() - 2}점 도착`, 'finD2', false, '(목표-2)점에 닿은 세트 중 도착 뒤 2샷 만에 끝난 세트의 비율. 괄호 = 그런 세트 / 도착 세트. '],
+          ['fd3', () => `3샷 이상 걸림 · ${hiG() - 2}점 도착`, 'finD3', true, '(목표-2)점에 닿은 세트 중 도착 뒤 3샷 이상 걸림난 세트의 비율. 괄호 = 그런 세트 / 도착 세트. 비율이 낮을수록 위.'],
+          ['fe0', () => `내 샷 없이 상대가 끝냄 · ${hiG() - 1}점 도착`, 'fin1D0', true, '(목표-1)점에 닿은 뒤 내 차례가 다시 오기 전에 상대가 세트를 끝낸 세트의 비율 (진 세트). 괄호 = 그런 세트 / 도착 세트. 낮을수록 위.'],
+          ['fe1', () => `1샷 만에 끝 · ${hiG() - 1}점 도착`, 'fin1D1', false, '(목표-1)점에 닿은 세트 중 도착 뒤 1샷 만에 끝난 세트의 비율. 괄호 = 그런 세트 / 도착 세트. '],
+          ['fe2', () => `2샷 만에 끝 · ${hiG() - 1}점 도착`, 'fin1D2', false, '(목표-1)점에 닿은 세트 중 도착 뒤 2샷 만에 끝난 세트의 비율. 괄호 = 그런 세트 / 도착 세트. '],
+          ['fe3', () => `3샷 이상 걸림 · ${hiG() - 1}점 도착`, 'fin1D3', true, '(목표-1)점에 닿은 세트 중 도착 뒤 3샷 이상 걸림난 세트의 비율. 괄호 = 그런 세트 / 도착 세트. 비율이 낮을수록 위.'],
+        ].map(([k, l, key, low, note]) => ({ k, get l() { return typeof l === 'function' ? l() : l; }, v: x => x.oS[key] == null ? null : low ? -x.oS[key] : x.oS[key], f: v => pct(low ? -v : v), c: x => `${x.oS[key + 'C']}/${x.oS[key + 'N']}`, n: x => x.oS[key + 'N'], min: [3, 8], tie: x => x.oS[key + 'N'], note })),
+        { k: 'fp', get l() { return `${hiG() - 2}마무리%`; }, v: x => x.oS.finPer, f: pct, c: x => `${x.oS.finConvW}승/${x.oS.finTot}샷`, n: x => x.oS.finConvN, min: [3, 8], tie: x => x.oS.finConvN, note: '이긴 세트 ÷ (목표-2)점에 닿은 뒤 내가 친 총 샷 수 = 샷 한 번당 세트를 내 손으로 끝낸 비율. 괄호 = 이긴 세트 / 총 샷.' },
+        { k: 'fq', get l() { return `${hiG() - 1}마무리%`; }, v: x => x.oS.fin1Per, f: pct, c: x => `${x.oS.fin1ConvW}승/${x.oS.fin1Tot}샷`, n: x => x.oS.fin1ConvN, min: [3, 8], tie: x => x.oS.fin1ConvN, note: '이긴 세트 ÷ (목표-1)점에 닿은 뒤 내가 친 총 샷 수 = 샷 한 번당 세트를 내 손으로 끝낸 비율. 괄호 = 이긴 세트 / 총 샷.' },
+        ...[1, 2, 3, 4, 5, 6, 7].map(n => C('cln' + n, `${n}세트 클러치`, 'clNo' + n, `clNo${n}N`, `clNo${n}W`, n >= 6 ? [1, 3] : [2, 5], `${n}세트에서 클러치 상황까지 간 세트의 승률.`)),
+      ];
+    })(),
     { k: 'dom', l: '게임 지배력', v: x => x.dom, f: f1, c: x => `${x.oS.games}경기`, n: x => x.oS.games, min: [10, 30], note: '리그 평균 = 100. 점수득실비 40% · 선제 리드 우위 30% · 리드 유지율 15% · 역전률 15%. 세트제 경기만, 시즌 10경기 · 통산 30경기 이상.' },
     { k: 'bankWin', l: '뱅킹 승률', v: x => x.o.bankWinRate, f: pct, c: x => `${x.o.bankWin}-${x.o.bankLose}`, n: x => x.o.bankWin + x.o.bankLose, min: [10, 30], note: '뱅킹(선공 결정)을 이긴 비율. 시즌 10경기 · 통산 30경기 이상 (세트제 + 25점 단판 모든 경기).' },
     { k: 'fb', l: '초구 성공률', v: x => x.o.fbSuccess, f: pct, c: x => `${x.o.fbN}번`, n: x => x.o.fbN, min: [10, 30], note: '초구로 득점한 비율. 괄호 = 초구 수. 시즌 10번 · 통산 30번 이상.' },
@@ -203,7 +228,8 @@
   const I_GROUPS = [
     ['tour', '대회', ['champ', 'apps']],
     ['win', '승패', ['winRate', 'win', 'sw0', 'sl0', 'rs', 'rsA']],
-    ['set', '세트 · 흐름', ['setW', 'setRatio', 'ptRatio', 'clutch', 'dom']],
+    ['set', '세트 · 흐름', ['setW', 'setRatio', 'ptRatio', 'dom']],
+    ['cl', '클러치', ['clutch', 'gcl', 'gcl3', 'gcl4', 'clHi', 'clLo', 'fp', 'fq', 'fd0', 'fd1', 'fd2', 'fd3', 'fe0', 'fe1', 'fe2', 'fe3', 'cln1', 'cln2', 'cln3', 'cln4', 'cln5', 'cln6', 'cln7']],
     ['avg', '에버', ['avg', 'tourAvg', 'avgHi', 'avgHiSk', 'avgHiT']],
     ['att', '공격', ['long', 'success', 'bpts', 'bank']],
     ['fb', '뱅킹 · 초구', ['bankWin', 'fb']],
@@ -266,20 +292,44 @@
       const list = A.by[key].filter(x => MM.v(x) != null && !isNaN(MM.v(x)) && (!MM.n || MM.n(x) >= min)).sort((a, b) => MM.v(b) - MM.v(a) || (MM.tie ? MM.tie(b) - MM.tie(a) : 0));
       const rows = list.map(x => ({ x, r: list.findIndex(y => MM.v(y) === MM.v(x)) + 1 })).filter(y => nameHit(y.x.name, V.q));
       const lim = V.rkView === 'all' ? 20 : 50;
-      return `<div class="bcol${cls}"><h4>${title}<small>${list.length}명</small></h4>${scrTbl('', (V.q ? rows : rows.slice(0, lim)).map(({ x, r }) => V.rkView === 'all' ? avRow(r, `<span class="nm" data-tip2="ir|${key}|${esc(x.id)}" ${openP(x.id)}>${esc(nm4(x.name))}</span>`, `${MM.f(MM.v(x))}<small>(${MM.c(x)})${MM.e ? ' ' + MM.e(x) : ''}</small>`) : `<tr><td class="rk c ${r === 1 ? 'r1' : ''}">${r}위</td><td class="l nmc"><span class="nm" data-tip2="ir|${key}|${esc(x.id)}" ${openP(x.id)}>${esc(x.name)}</span></td><td class="v wv">${MM.f(MM.v(x))}<small style="color:var(--sub);font-weight:500">(${MM.c(x)})${MM.e ? ' ' + MM.e(x) : ''}</small></td></tr>`).join(''))}</div>`;
+      return `<div class="bcol${cls}"><h4>${title}<small>${list.length}명${list.length ? ` · 평균 ${MM.f(list.reduce((t, y) => t + MM.v(y), 0) / list.length)}` : ''}</small></h4>${scrTbl('', (V.q ? rows : rows.slice(0, lim)).map(({ x, r }) => V.rkView === 'all' ? avRow(r, `<span class="nm" data-tip2="ir|${key}|${esc(x.id)}|${MM.k}" ${openP(x.id)}>${esc(nm4(x.name))}</span>`, `${MM.f(MM.v(x))}<small>(${MM.c(x)})${MM.e ? ' ' + MM.e(x) : ''}</small>`) : `<tr><td class="rk c ${r === 1 ? 'r1' : ''}">${r}위</td><td class="l nmc"><span class="nm" data-tip2="ir|${key}|${esc(x.id)}|${MM.k}" ${openP(x.id)}>${esc(x.name)}</span></td><td class="v wv">${MM.f(MM.v(x))}<small style="color:var(--sub);font-weight:500">(${MM.c(x)})${MM.e ? ' ' + MM.e(x) : ''}</small></td></tr>`).join(''))}</div>`;
     };
     // 통산 버튼: 모든 항목의 통산 TOP20 을 한 화면에 (항목마다 한 블록)
-    const blocks = V.rkView === 'all' ? G.flatMap(x => x.ms).map(m => col(ttl(m), 'all', '', m)).join('') : col('통산', 'all', '') + ordS(A.seasons).filter(s => A.by['s' + s].some(x => { const v = M.v(x); return v != null && !isNaN(v); })).map(s => { const i = A.seasons.indexOf(s); return col(`${seasonLabel(s)}${i === 0 ? ' 이번 시즌' : ''}`, 's' + s, i === 0 ? ' cur' : ''); }).join('');   // 열 순서 = ⇄ 설정, i = 0 이번 시즌
+    // 선수 이름을 검색하면 (1~6명 맞을 때): 그 선수 칸 하나에 항목들이 쭈루룩 — 줄 = 항목(시즌별 보기는 지금 묶음의 항목 전부, 통산 보기는 모든 묶음), 칸 = 통산 · 시즌별 (값 · 횟수 · 순위)
+    const playerCards = () => {
+      if (!V.q) return null;
+      const hit = A.by.all.filter(x => nameHit(x.name, V.q)); if (!hit.length || hit.length > 6) return null;
+      const all = V.rkView === 'all', metrics = all ? G.flatMap(x => x.ms) : GL.ms, memo = {};
+      const listOf = (MM, key) => { const ck = MM.k + '|' + key; if (memo[ck]) return memo[ck]; const min = MM.min ? MM.min[key === 'all' ? 1 : 0] : 0;
+        return (memo[ck] = A.by[key].filter(x => MM.v(x) != null && !isNaN(MM.v(x)) && (!MM.n || MM.n(x) >= min)).sort((a, b) => MM.v(b) - MM.v(a) || (MM.tie ? MM.tie(b) - MM.tie(a) : 0))); };
+      const pick = (id, key) => A.by[key].find(y => y.id === id);
+      const has = (id, key, MM) => { const p = pick(id, key); if (!p) return false; const v = MM.v(p); return v != null && !isNaN(v); };
+      const cell = (id, MM, key) => { const p = pick(id, key); if (!p || !has(id, key, MM)) return '<td class="wc">–</td>';
+        const v = MM.v(p), list = listOf(MM, key), r = list.includes(p) ? list.findIndex(y => MM.v(y) === v) + 1 : 0;
+        const avg = list.length ? list.reduce((t, y) => t + MM.v(y), 0) / list.length : null;
+        return `<td class="wc"><b>${MM.f(v)}</b><small>${MM.c(p)}${r ? ` · <span class="${r === 1 ? 'r1y' : ''}">${r}위</span>` : ' · 기준 미달'}</small>${avg != null ? `<small style="opacity:.7">평균 ${MM.f(avg)}</small>` : ''}</td>`; };
+      return hit.sort((a, b) => (b.o.games || 0) - (a.o.games || 0)).map(x => {
+        const keys = ['all', ...(all ? [] : ordS(A.seasons).map(s => 's' + s))].filter(k => metrics.some(MM => has(x.id, k, MM)));
+        let g0 = null;
+        const body = metrics.map(MM => { const gr = grpOf(MM), head = all && gr !== g0 ? `<tr><td class="l" colspan="${keys.length + 1}" style="color:var(--sub);font-weight:700;padding-top:8px">${esc(G.find(z => z.g === gr).l)}</td></tr>` : ''; g0 = gr;
+          return head + `<tr><td class="l">${esc(MM.l)}</td>${keys.map(k => cell(x.id, MM, k)).join('')}</tr>`; }).join('');
+        return `<div class="bcol" style="grid-column:1/-1;min-width:100%"><h4><span class="nm" ${openP(x.id)}>${esc(x.name)}</span><small>${all ? '모든 항목 · 통산' : esc(GL.l) + ' · 통산 · 시즌별'}</small></h4><div class="bscr"><table class="wgrid"><thead><tr><th class="l"></th>${keys.map(k => `<th class="c">${k === 'all' ? '통산' : seasonLabel(+k.slice(1))}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div></div>`; }).join('');
+    };
+    const blocks = playerCards() || (V.rkView === 'all' ? G.flatMap(x => x.ms).map(m => col(ttl(m), 'all', '', m)).join('') : col('통산', 'all', '') + ordS(A.seasons).filter(s => A.by['s' + s].some(x => { const v = M.v(x); return v != null && !isNaN(v); })).map(s => { const i = A.seasons.indexOf(s); return col(`${seasonLabel(s)}${i === 0 ? ' 이번 시즌' : ''}`, 's' + s, i === 0 ? ' cur' : ''); }).join(''));   // 열 순서 = ⇄ 설정, i = 0 이번 시즌
     return `<div class="bhead" style="padding:0 0 8px;border:0;flex-wrap:wrap">${viewSeg()}<div class="bseg" style="flex-wrap:wrap${V.rkView === 'all' ? ';display:none' : ''}">${G.map(x => `<button data-ig="${x.g}" class="${x.g === grp ? 'on' : ''}">${x.l} <small style="font-weight:500;opacity:.75">${x.g === grp && !subOpen && M.l !== x.l ? esc(M.l) + ' ' : ''}${x.g === grp && subOpen ? '▴' : '▾'}</small></button>`).join('')}</div>${subOpen ? `<div class="bseg isub" style="flex-wrap:wrap;flex-basis:100%"><b style="align-self:center;font-size:12px;padding:0 6px;color:var(--sub)">${GL.l}</b>${GL.ms.map(x => `<button data-im="${x.k}" class="${x === M ? 'on' : ''}">${x.l}</button>`).join('')}</div>` : ''}</div><div class="bcols many${V.rkView === 'all' ? ' allv' : M.wide ? ' fitw wide' : ' fitw'}">${blocks}</div><div class="note">${V.rkView === 'all' ? '모든 항목의 통산 TOP20 (순위 자격은 시즌별 보기의 각 항목 설명과 같음).' : M.note} 기권 경기 제외. 이름에 커서 = 주요 기록.</div>`;
   }
-  function irecTip(key, id) {
+  // 선수 이름 말풍선: 지금 보는 항목의 묶음(예: 클러치) 전체 — 줄마다 값 · 횟수 · 순위 (그 기간 = 통산 또는 그 시즌)
+  function irecTip(key, id, mk) {
     const x = (V._irec && V._irec[key] || []).find(y => y.id === id); if (!x) return '';
-    const o = x.o, row = (l, v) => `<tr><td>${l}</td><td></td><td>${v}</td></tr>`;
-    if (V.iGroup === 'tb') {   // 승부치기 키워드: 승부치기 기록 요약
-      const t = x.t, tb = t.tb, w = y => y.n ? `${pct(y.w / y.n)} (${y.w}-${y.n - y.w})` : '–', hv = k => tb[k] ? `${tb[k].v}점` : '–';
-      return `<div class="rkh0">${esc(x.name)} <small>${key === 'all' ? '통산' : `${seasonLabel(+key.slice(1))} 시즌`} 승부치기</small></div><table>${row('승부치기', w(tb))}${row('선공 · 후공', `${w(tb.fst)} · ${w(tb.snd)}`)}${row('초구 성공률', w(t.tfb))}${row('초성 · 초실 승률', `${w(t.tfbOk)} · ${w(t.tfbMiss)}`)}${row('상대 초성 · 초실', `${w(t.tofbOk)} · ${w(t.tofbMiss)}`)}${row('흰공 · 노란공', `${w(t.wh)} · ${w(t.ye)}`)}${row('하이런', `${hv('maxRun')} (초구 ${hv('maxFb')} · 후구 ${hv('maxSnd')})`)}${row('평균 득점 · 이닝', tb.n ? `${(tb.pts / tb.n).toFixed(2)} · ${(tb.inn / tb.n).toFixed(2)}` : '–')}${row('공격 성공률', tb.att ? `${pct(tb.hits / tb.att)} (본인 평균 ${pct(o.success)})` : '–')}</table>`;
-    }
-    return `<div class="rkh0">${esc(x.name)} <small>${key === 'all' ? '통산' : `${seasonLabel(+key.slice(1))} 시즌`}</small></div><table>${row('우승', `${x.champ}회 (결승 ${x.fin})`)}${row('출전', `${x.tours.size}개 대회 · ${o.games}경기`)}${row('승패', `${o.win}-${o.lose} (${pct(o.winRate)})`)}${row('세트', `${x.oS.setW}-${x.oS.setL} (${pct(x.oS.setRate)})`)}${row('영봉승 · 패', `${x.oS.shutout || 0}회 · ${x.sl0}회`)}${row('역스윕 승 · 패', `${x.rs.w}회 · ${x.rs.l}회`)}${row('에버', f3(o.avgAll))}${row('최고 대회 에버', x.bt ? `${f3(x.bt.avg)} (${tl(x.bt)} · ${x.bt.n}경기)` : '–')}${row(`${THI().hl} · 연속 · 대회 전 경기`, `${pct(x.hi.n ? x.hi.c / x.hi.n : null)} · ${x.hi.sk.n}경기 · ${x.hi.T.length}회`)}${row('장타율', pct(o.long))}${row('공격성공률', pct(o.success))}${row('뱅크샷', `${o.bankN * 2}점 (${pct(o.bank)})`)}${row('클러치', `${pct(o.setClutch)} (${o.lateW}/${o.lateN})`)}${row('게임 지배력', f1(x.dom) || '–')}${row('뱅킹 승률', pct(o.bankWinRate))}${row('초구 성공률', `${pct(o.fbSuccess)} (${o.fbHit}/${o.fbN})`)}</table>`;
+    const M0 = I_METRICS.find(m => m.k === mk) || V._iM || I_METRICS[0], gr = grpOf(M0), gl = (I_GROUPS.find(g => g[0] === gr) || [, ''])[1], pool = V._irec[key];
+    const rows = I_METRICS.filter(m => grpOf(m) === gr).map(MM => {
+      const v = MM.v(x); if (v == null || isNaN(v)) return '';
+      const min = MM.min ? MM.min[key === 'all' ? 1 : 0] : 0;
+      const list = pool.filter(y => MM.v(y) != null && !isNaN(MM.v(y)) && (!MM.n || MM.n(y) >= min)).sort((a, b) => MM.v(b) - MM.v(a) || (MM.tie ? MM.tie(b) - MM.tie(a) : 0));
+      const r = list.includes(x) ? list.findIndex(y => MM.v(y) === v) + 1 : 0;
+      return `<tr><td>${esc(MM.l)}</td><td></td><td>${MM.f(v)} <small>${esc(String(MM.c(x)))}${r ? ` · ${r}위` : ' · 기준 미달'}</small></td></tr>`;
+    }).join('');
+    return `<div class="rkh0">${esc(x.name)} <small>${key === 'all' ? '통산' : `${seasonLabel(+key.slice(1))} 시즌`} · ${esc(gl)}</small></div><table>${rows || '<tr><td colspan="3">기록 없음</td></tr>'}</table>`;
   }
   // ── 웰컴톱랭킹: 시즌 × 대회 수상자 표 · 최다 수상 TOP10 · 역대 최고 에버 TOP10 ──
   function topTab(B, L, A) {
@@ -684,7 +734,7 @@
     const c = e.target.closest('[data-tip2]'); if (!c || c === tipFor2) return; tipFor2 = c;
     const [k, a, b, mk] = c.dataset.tip2.split('|'), B = V._B; let h = '';
     if (k[0] === 't' && k !== 'tour' && k !== 't') h = teamTip(V._X, k, a, b, mk);
-    if (k === 'ir') h = irecTip(a, b);
+    if (k === 'ir') h = irecTip(a, b, mk);
     if (k === 'tour' || k === 'all' || /^s\d+$/.test(k)) h = moneyTip(B, k, a);
     else if (k === 'g') { const g = V._games && V._games[a + '|' + b]; if (g) h = gameTip(g); }
     else if (k === 't') { const t = B.tours.find(x => x.code === +a), aw = B.awards.find(x => x.tour === +a); if (t) h = `<div class="rkh0">${esc(t.name)}</div><table><tr><td>기간</td><td></td><td>${esc(t.start || '')} ~ ${esc(t.end_date || '')}</td></tr><tr><td>우승</td><td></td><td>${esc(t.winner || '–')}</td></tr>${aw ? `<tr><td>톱랭킹</td><td></td><td>${esc(aw.player_name)} ${f3(aw.avg)}</td></tr>` : ''}</table>`; }

@@ -8,7 +8,7 @@
   const z = () => ({ w: 0, n: 0 }), add = (x, w) => { x.n++; if (w) x.w++; }, addK = (m, k, w) => add(m[k] || (m[k] = z()), w);
   // 세트 결과 순서별 다음 세트 기록: 에버 · 세트 승률 · 초구 성공률
   const addX = (m, k, s) => { const o = m[k] || (m[k] = { w: 0, n: 0, p: 0, i: 0, fbN: 0, fbH: 0 }); add(o, s.win); o.p += s.pts || 0; o.i += s.inn || 0; if (s.first && s.first_ball != null) { o.fbN++; if (s.first_ball > 0) o.fbH++; } };
-  const blank = () => ({ st: {}, tr: {}, sq: {}, gsq: {}, no: {}, gs: {}, gtr: {}, fbSt: {}, game: z(), set: z(), fst: z(), snd: z(), fb: z(), fbN: 0, fbP: 0, fbM: 0, fbOk: z(), fbMiss: z(), fb3: z(),
+  const blank = () => ({ f2: {}, f1: {}, st: {}, tr: {}, sq: {}, gsq: {}, no: {}, gs: {}, gtr: {}, fbSt: {}, game: z(), set: z(), fst: z(), snd: z(), fb: z(), fbN: 0, fbP: 0, fbM: 0, fbOk: z(), fbMiss: z(), fb3: z(),
     ofbOk: z(), ofbMiss: z(), al3: z(), tie: z(), keep: z(), back: z(), cl: z(), bank: z(), wh: z(), ye: z(), pts: 0, inn: 0, recent: [], tb: tbNew(), tbSq: {}, tbWh: z(), tbYe: z(), sh: 0, sa: 0, tfb: z(), tfbOk: z(), tfbMiss: z(), tofbOk: z(), tofbMiss: z() });
   const FB_KEYS = new Set(['fb', 'avg', 'multi', 'fbOk', 'fbMiss', 'fb3', 'ofbOk', 'ofbMiss', 'al3']), FB_MIN = [3, 5];   // 선수 화면 뱅킹 · 초구 칩 순위(ITEM_MIN)와 같은 횟수
   const rt = x => x && x.n ? x.w / x.n : null, cn = x => x ? x.n : 0;
@@ -58,6 +58,8 @@
       g.sets.forEach((s, i) => {
         const sk = `${a}:${b}`, tk = prev ? `${prev}>${sk}` : null, sq0 = sq; prev = sk; s.win ? a++ : b++; sq += s.win ? '승' : '패';
         const os = og && og.sets[i];
+        // 마무리%: 목표-2점(13) · 목표-1점(14)에 닿은 세트의 총 샷 · 이긴 세트 (목표 점수별로 따로: 15점 세트 13 · 11점 세트 9)
+        if (setG && !old && s.gp) xs.forEach(x => [['f2', s.fin], ['f1', s.fin1]].forEach(([k, n]) => { if (typeof n !== 'number') return; const f = x[k][s.gp] || (x[k][s.gp] = { n: 0, w: 0, sh: 0, d: [0, 0, 0, 0] }); f.n++; if (s.win) f.w++; f.sh += n; f.d[Math.min(n, 3)]++; }));
         xs.forEach(x => {
           if (setG) { if (!old) add(x.set, s.win); addK(x.st, `${T}|${sk}`, s.win); if (tk) addK(x.tr, `${T}|${tk}`, s.win);
           if (sq0) addX(x.sq, `${T}|${sq0}`, s); if (sq.length > 1) addK(x.gsq, `${T}|${sq}`, g.win); addK(x.no, `${T}|${s.no}`, s.win);   // 세트 결과 순서별: 다음 세트 승패 · 초구 / 경기 승패
@@ -184,10 +186,20 @@
     const tot = x => x.tie.n + x.keep.n + x.back.n, r0 = (x, k) => tot(x) ? `${Math.round(x[k].n / tot(x) * 100)}%` : '–';
     return {
       ratio: `<span class="tsr rt">${[['우세', 'keep'], ['박빙', 'tie'], ['열세', 'back']].map(([l, k]) => `<span class="lv${k === { up: 'keep', dn: 'back' }[st] || (st === 'tie' && k === 'tie') ? ' on' : ''}" data-stip="${esc(tipOf(l, k))}"><b>${l}(${sa(r0(S2, k), r0(A, k))})</b></span>`).join('')}</span>`,
-      state: (st === 'up' ? wr('우세 승률', 'keep') : st === 'dn' ? wr('열세 승률', 'back') : wr('박빙 승률', 'tie')) + (cl ? wr('클러치 승률', 'cl') : ''),
+      state: (st === 'up' ? wr('우세 승률', 'keep') : st === 'dn' ? wr('열세 승률', 'back') : wr('박빙 승률', 'tie')) + (cl ? wr('클러치 승률', 'cl') : '') + finChips(me, sc, lv, sa, fresh),
       f5: '',
       sx: scoreX(me, sc, lv, sa, fresh),
     };
+  }
+  // 마무리%: 내 점수가 목표-2점(PBA 15점 세트 13점)에 닿으면 13마무리%, 목표-1점(14점)에 닿으면 14마무리%도 — 그 뒤 내가 친 총 샷당 세트를 끝낸(이긴) 비율 (이번 시즌 / 통산)
+  function finChips(me, sc, lv, sa, ny) {
+    if (!sc || !sc.gp || sc.pt == null || sc.pt < sc.gp - 2 || sc.pt >= sc.gp) return '';
+    const per = x => x && x.sh ? pct(x.w / x.sh) : '–', sub = x => x && x.n ? `${x.w}승/${x.sh}샷` : '–';
+    const one = (k, lvl) => { const s = me.s[k][sc.gp], a = me.a[k][sc.gp]; if (!a || !a.n) return '';
+      const row = (l, x) => `<tr><td>${l}</td><td>${x && x.n ? `${x.n}세트 · ${x.w}승 ${x.n - x.w}패 · 총 ${x.sh}샷 (평균 ${(x.sh / x.n).toFixed(2)}) · 내 샷 없이 ${x.d[0]} · 1샷 ${x.d[1]} · 2샷 ${x.d[2]} · 3샷+ ${x.d[3]}` : '기록 없음'}</td></tr>`;
+      const tip = `<div class="rkh0">${lvl}마무리% <small>${sc.gp}점 세트에서 ${lvl}점에 닿은 뒤 내가 친 총 샷당 세트를 끝낸(이긴) 비율</small></div><table class="rdtip">${row('이번 시즌', s)}${row('통산', a)}</table>`;
+      return lv(`${lvl}마무리%`, sa(per(s), per(a)), `${sub(s)} / ${sub(a)}`, ny, tip); };
+    return one('f2', sc.gp - 2) + (sc.pt >= sc.gp - 1 ? one('f1', sc.gp - 1) : '');
   }
   function scoreX(me, sc, lv, sa, ny) {
     if (!sc || !sc.seq) return '';

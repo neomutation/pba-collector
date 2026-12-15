@@ -2,6 +2,8 @@
 //   ⌘C  커서가 있는 칩·항목 (바로 다시 누르면 한 단계 위 항목)   글자를 골라 놓았거나 입력칸에서는 원래 복사
 //       커서가 떠 있는 말풍선 안이면 그 말풍선 (바로 다시 누르면 말풍선 + 아래 항목)
 //   ⌘1 / ⌘2  1번 / 2번 선수(팀) 칸의 모든 상위·하위 키워드를 전부 펼쳐 위아래 안 잘리게 한 장으로 (찍은 뒤 원래 켜 둔 키워드로 되돌림)
+//   ⌘T  두 선수(팀) 칸을 전부 펼쳐 표 · 글자 위주 Markdown 텍스트로 (AI 에게 넘길 용도): 클립보드 + 캡쳐 폴더에 .md (그래프 · 그림은 뺌, 찍은 뒤 원래대로)
+//   ⌘Y  커서가 있는 항목(칩 · 표 · 말풍선)만 같은 방식의 Markdown 텍스트로 (바로 다시 누르면 한 단계 위 항목, 펼치지 않고 지금 보이는 그대로)
 //   ⌘0  메인 화면에서 두 선수(팀) 모두 전부 펼쳐 한 장으로 (방송 요약 아님)
 //   ⌘A  지금 앱 화면 전체   입력칸에서는 원래 전체 선택
 //   찍은 그림은 /Users/당구/캡쳐 폴더에도 PNG 로 저장 (맥 앱이 저장)
@@ -49,12 +51,14 @@
   const h2Of = p => { const h = p && p.querySelector('h2'); return !h ? '' : h.children.length ? [...h.children].map(txt).filter(Boolean).join(' ') : txt(h); };   // 팀 이름은 두 줄(span) → 띄어 쓴다
   const bcWho = root => [...root.querySelectorAll('.bchead .bp b')].map(x => txt(x)).filter(Boolean).join(' vs ');
   const whoOf = el => {
+    if (el && el.closest && el.closest('#board')) { const q = document.querySelector('#board input'); return q && q.value.trim() ? q.value.trim() : ''; }   // 순위 창: 검색한 이름 (아래 선수 칸 이름이 아님)
     const pane = el && el.closest && el.closest('.pane'); if (pane) return h2Of(pane);
     const bc = el && el.closest && el.closest('#bc, #tbc'); if (bc) return bcWho(bc);
     return ['A', 'B'].map(k => h2Of(paneOf(k))).filter(Boolean).join(' vs ');   // 화면 전체 등: 보이는 두 선수(팀)
   };
   const itemOf = el => {
     if (!el || !el.closest) return '화면';
+    if (el.closest('#board')) { const on = [...document.querySelectorAll('#board button.on')].map(b => txt(b).replace(/[▴▾]/g, '').trim()).filter(Boolean); return ['순위', ...new Set(on)].join(' '); }   // 순위 창: 켜진 탭 · 종목 · 묶음 · 항목
     const bsec = el.closest('#bc section, #tbc section'), bh = bsec && bsec.querySelector('h3');
     if (bh) return [...bh.childNodes].filter(n => n.nodeType === 3 || !n.matches('.n, small, button, .fgrp')).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim() || '방송 요약';
     if (el.closest('#bc, #tbc')) return '방송 요약';
@@ -70,6 +74,16 @@
     return '화면';
   };
   const nameOf = (el, item) => [whoOf(el), item || itemOf(el)].filter(Boolean).join(' ');
+  // 지금 떠 있는 말풍선: 순위 · 기록 말풍선(.rkbub)은 커서 위나 옆에 떠서 커서가 그 안에 들어가지 않으므로, 화면에 보이면 그것을 대상으로 (⌘C ⌘Y)
+  //  글자만 있는 작은 말풍선(.tipbox)은 커서가 그 안에 있을 때만
+  const vis = b => { if (b.hidden) return false; const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+  const bubNow = () => {
+    const inside = [...document.querySelectorAll('.rkbub, .tipbox')].find(b => { if (!vis(b)) return false; const r = b.getBoundingClientRect(); return mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom; });
+    if (inside) return inside;
+    const rb = document.querySelector('.rkbub'); return rb && vis(rb) && rb.textContent.trim() ? rb : null;
+  };
+  // 저장 파일 이름용 말풍선 이름: 맨 위 제목 줄
+  const bubName = (b, at) => { const t = b.querySelector('.rkh0'), tt = t ? txt(t) : ''; return nameOf(at, `${tt ? tt.slice(0, 40) : itemOf(at)} 말풍선`); };
 
   let busy = false;
   const shoot = (rc, label, fname, after) => {   // after: 끝나면(성공 · 실패 · 시간 초과) 한 번   // fname: 저장 파일 이름 (당구/캡쳐 폴더, 앞에 날짜)
@@ -238,24 +252,99 @@
     }
   }
 
+  // ── ⌘T: 전부 펼친 두 칸을 Markdown 표 · 글자로 (그래프 · 그림 · 버튼은 뺌) ──
+  const hid = el => { if (el.hidden) return true; const c = getComputedStyle(el); return c.display === 'none' || c.visibility === 'hidden'; };
+  const SKIP = 'button, input, select, textarea, svg, canvas, script, style, .parts, .qa, .qabtn, .tilecard, .rkbub, .tipbox, .secx, .ordbtn, .bcseg, .modes, .fgrp, .pswitch, .capnote';
+  const tx = n => {   // 칸 글자: 안쪽 요소 사이엔 한 칸 (값 + 작은 글씨 순위 등)
+    if (n.nodeType === 3) return n.textContent;
+    if (n.nodeType !== 1 || n.matches('script, style, svg, canvas, button') || hid(n)) return '';
+    if (n.matches('.mvs')) { const v = [...n.querySelectorAll('i')].map(i => i.textContent.trim()); return v.length > 1 ? `(리그 평균 ${v[0]}, 차이 ${v[1]})` : v.length ? `(리그 평균 ${v[0]})` : ''; }   // 기본 기록 칸 옆 작은 글씨
+    return [...n.childNodes].map(tx).join(n.children.length ? ' ' : '');
+  };
+  const clean = t => t.replace(/\s+/g, ' ').replace(/(\d) (회|%p|%|점|위|경기|세트|승|패|이닝|명|개)/g, '$1$2').replace(/\|/g, '／').trim();
+  const MKIND = { all: '종합', set: '세트제', single: '25점 단판' };
+  function tableMd(t, out, title) {
+    const rows = [...t.rows].filter(r => !hid(r)).map(r => { const a = []; [...r.cells].forEach(c => { if (hid(c)) return; a.push(clean(tx(c))); for (let i = 1; i < (c.colSpan || 1); i++) a.push(''); }); return a; }).filter(a => a.some(x => x));
+    if (!rows.length) return;
+    const w = Math.max(...rows.map(a => a.length)); rows.forEach(a => { while (a.length < w) a.push(''); });
+    out.push(''); if (title) out.push(`#### ${title}`);
+    out.push('| ' + rows[0].join(' | ') + ' |'); out.push('|' + ' --- |'.repeat(w)); rows.slice(1).forEach(a => out.push('| ' + a.join(' | ') + ' |')); out.push('');
+  }
+  function mdOf(root, inner) {
+    const out = []; let line = '';
+    const flush = () => { const t = clean(line); if (t) out.push(t); line = ''; };
+    const walk = n => {
+      if (n.nodeType === 3) { line += n.textContent; return; }
+      if (n.nodeType !== 1) return;
+      if (n.matches('table.musttab[data-mkind]')) { flush(); tableMd(n, out, `기본 기록 (${MKIND[n.dataset.mkind] || n.dataset.mkind})`); return; }   // 종합 · 세트 · 단판 표는 안 보이는 것도 모두
+      if (n.matches(SKIP) || hid(n)) return;
+      if (n.tagName === 'TABLE') { flush(); tableMd(n, out); return; }
+      if (n.matches('.sechead')) { flush(); const b = n.querySelector('b'); out.push('', `## ${clean(tx(b || n))}`); return; }
+      if (n.matches('.mtitle, .subhead')) { flush(); out.push('', `#### ${clean(tx(n))}`); return; }
+      if (n.hasAttribute('data-plabel')) { flush(); out.push('', `### ${clean(n.dataset.plabel)}`); }
+      const blk = /^(DIV|SECTION|P|LI|UL|OL|H1|H2|H3|H4|TR|BR|HEADER|DETAILS|SUMMARY)$/.test(n.tagName);
+      if (blk) flush(); [...n.childNodes].forEach(walk); if (blk) flush();
+    };
+    if (inner) [...root.childNodes].forEach(walk); else walk(root); flush(); return out.join('\n').replace(/\n{3,}/g, '\n\n');
+  }
+  async function textDump() {
+    if (busy || dumping) return;
+    const ps = ['A', 'B'].map(paneOf).filter(Boolean);
+    if (!ps.length) { say('읽을 영역이 화면에 없습니다'); return; }
+    dumping = true; say('모든 키워드를 펼쳐서 표로 읽는 중…');
+    const snaps = ps.map(snapOf), team = document.body.classList.contains('teammode');
+    try {
+      for (const p of ps) await expandAll(p);
+      await frame(); await frame();
+      const who = ps.map(h2Of).filter(Boolean).join(' vs '), kind = team ? '팀' : '선수', d = new Date(), ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const body = ps.map((p, i) => `# ${h2Of(p) || kind + (i + 1)} (${i + 1}번 ${kind})\n${mdOf(p).replace(/^# .*\n?/, '')}`).join('\n\n---\n\n');
+      const text = `<!-- 프바 ${team ? '팀리그' : '개인투어'} 기록 · ${who} · ${ds} · 표는 화면에 보이는 값 그대로, 그래프 · 그림은 뺌 -->\n\n${body}\n`;
+      const ok = await new Promise(res => { window.pbaTextCopyDone = res; webkit.messageHandlers.pba.postMessage(`textcopy:${who} 기록 데이터\n${text}`); setTimeout(() => res(false), 6000); });
+      say(ok ? `📋 표 텍스트 ${Math.round(text.length / 1000)}K자 복사 · 캡쳐 폴더에 .md 저장됨` : '텍스트를 저장하지 못했습니다');
+    } finally { snaps.forEach(restoreOf); dumping = false; }
+  }
+
+  // ── ⌘Y: 커서가 있는 항목만 Markdown 으로 (⌘C 와 같은 항목 고르기: 말풍선 위면 그 말풍선, 같은 자리에서 다시 누르면 한 단계 위) ──
+  let lastY = null;
+  async function textItem() {
+    if (busy || dumping) return;
+    const at = document.elementFromPoint(mx, my); if (!at) { say('읽을 항목이 없습니다'); return; }
+    const bub = bubNow();
+    let box, inner = false, name;
+    if (bub) { box = bub; inner = true; lastY = null; name = `${bubName(bub, at)} 데이터`; }
+    else {
+      box = lastY && Date.now() - lastY.t < 2500 && lastY.x === mx && lastY.y === my && lastY.el && lastY.el.isConnected ? boxAbove(lastY.el) : boxAt(at);
+      if (!box) box = boxAt(at); if (!box) { say('읽을 항목이 없습니다'); return; }
+      lastY = { el: box, t: Date.now(), x: mx, y: my };
+      name = `${nameOf(box === document.body ? at : box)} 데이터`;
+    }
+    const d = new Date(), ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const text = `<!-- 프바 · ${name.replace(/ 데이터$/, '')} · ${ds} · 표는 화면에 보이는 값 그대로, 그래프 · 그림은 뺌 -->\n\n${mdOf(box, inner)}\n`;
+    const ok = await new Promise(res => { window.pbaTextCopyDone = res; webkit.messageHandlers.pba.postMessage(`textcopy:${name}\n${text}`); setTimeout(() => res(false), 6000); });
+    say(ok ? `📋 ${name.replace(/ 데이터$/, '')} 텍스트 복사 · 캡쳐 폴더에 .md 저장됨` : '텍스트를 저장하지 못했습니다');
+  }
+
   document.addEventListener('keydown', e => {
     if (!e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat) return;
-    const k = e.code === 'KeyC' ? 'c' : e.code === 'KeyA' ? 'a' : /^(Digit|Numpad)[012]$/.test(e.code) ? e.code.slice(-1) : null;
+    const k = e.code === 'KeyC' ? 'c' : e.code === 'KeyA' ? 'a' : e.code === 'KeyT' ? 't' : e.code === 'KeyY' ? 'y' : /^(Digit|Numpad)[012]$/.test(e.code) ? e.code.slice(-1) : null;
     if (!k) return;
     const typing = e.target.closest && e.target.closest('input, select, textarea, [contenteditable]');
+    // 입력칸에서도: 글자를 골라 놓았을 때만 글자 복사 · 전체 선택으로 두고, 그냥 커서만 있으면(순위 창 검색칸은 늘 선택된 상태) 캡쳐로 쓴다
+    const picked = typing && typeof typing.selectionStart === 'number' && typing.selectionStart !== typing.selectionEnd;
+    const allPicked = picked && typing.selectionStart === 0 && typing.selectionEnd === typing.value.length;
     if (k === 'c') {
-      const sel = getSelection(); if (typing || (sel && !sel.isCollapsed && String(sel).trim())) return;   // 글자 복사는 그대로
+      const sel = getSelection(); if (picked || (!typing && sel && !sel.isCollapsed && String(sel).trim())) return;   // 글자 복사는 그대로
       const at = document.elementFromPoint(mx, my); if (!at) return;
       e.preventDefault();
       // 커서가 떠 있는 말풍선(.rkbub · .tipbox, 마우스가 통과해 elementFromPoint 로는 안 잡힘) 안이면 그 말풍선을 찍는다
       //  같은 자리에서 바로 다시 누르면 말풍선 + 그 아래 항목을 한 장에
-      const bub = [...document.querySelectorAll('.rkbub, .tipbox')].find(b => { if (b.hidden) return false; const r = b.getBoundingClientRect(); return r.width > 0 && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom; });
+      const bub = bubNow();
       if (bub) {
         const again = last && last.bub === bub && Date.now() - last.t < 2500 && last.x === mx && last.y === my;
         let rc = visRect(bub); const under = again && boxAt(at), ur = under && visRect(under === document.body ? document.documentElement : under);
         if (rc && ur) { const l = Math.min(rc.l, ur.l), t = Math.min(rc.t, ur.t); rc = { l, t, w: Math.max(rc.l + rc.w, ur.l + ur.w) - l, h: Math.max(rc.t + rc.h, ur.t + ur.h) - t }; }
         last = again ? null : { bub, t: Date.now(), x: mx, y: my };
-        shoot(rc, again ? '말풍선 + 항목' : '말풍선', nameOf(at, `${itemOf(at)} 말풍선`));
+        shoot(rc, again ? '말풍선 + 항목' : '말풍선', bubName(bub, at));
         return;
       }
       // 같은 자리에서 바로 다시 누르면 한 단계 위 항목
@@ -265,7 +354,9 @@
       shootFull(box, '항목', nameOf(box === document.body ? at : box));
       return;
     }
-    if (k === 'a') { if (typing) return; e.preventDefault(); shoot({ l: 0, t: 0, w: innerWidth, h: innerHeight }, '화면 전체', nameOf(null, '화면 전체')); return; }
+    if (k === 't') { e.preventDefault(); textDump(); return; }
+    if (k === 'y') { e.preventDefault(); textItem(); return; }
+    if (k === 'a') { if (typing && typing.value && !allPicked) return; e.preventDefault(); shoot({ l: 0, t: 0, w: innerWidth, h: innerHeight }, '화면 전체', nameOf(null, '화면 전체')); return; }
     e.preventDefault(); fullDump(k);
   }, true);
 })();

@@ -569,7 +569,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
       const ab = [0, 0]; let cl = false;
       set.turns.forEach((t, i) => { ab[sideOf(set, i)] += ptsOf(t); if (t.closed && tgt > cln && ab.every(v => v < tgt && tgt - v <= cln)) cl = true; });
       const d = ab[0] - ab[1], stOf = p => Math.abs(d) < lead ? 'tie' : (p ? -d : d) > 0 ? 'up' : 'dn';
-      const T = [0, 1].map(p => ind ? IndSheet.timing(S.names[p], ind, stOf(p), cl, fresh, { T: S.toWin || 3, seq: seqOf(p), first: set.first === p }) : TeamApp.sheetTiming(psOf(p), S.league, stOf(p), cl, fresh));
+      const T = [0, 1].map(p => ind ? IndSheet.timing(S.names[p], ind, stOf(p), cl, fresh, { T: S.toWin || 3, seq: seqOf(p), first: set.first === p, pt: ab[p], gp: tgt }) : TeamApp.sheetTiming(psOf(p), S.league, stOf(p), cl, fresh));
       // 팀마다 윗줄 = 우세 · 박빙 · 열세 비율, 아랫줄 = 지금 상황의 승률. 왼쪽 팀은 오른쪽으로, 오른쪽 팀은 왼쪽으로 붙인다
       // 아랫줄(지금 상황 승률)은 노란 테두리로 강조. 끝내기 장타 줄은 클러치 스코어가 된 뒤에만
       return `<div class="tmg"><div class="tmgb"><div class="tcol l">${T[0].ratio}<div class="tsr sr">${T[0].state}</div>${T[0].sx ? `<div class="tsr sx">${T[0].sx}</div>` : ''}</div><div class="tcol r">${T[1].ratio}<div class="tsr sr">${T[1].state}</div>${T[1].sx ? `<div class="tsr sx">${T[1].sx}</div>` : ''}</div></div>` + (!cl || ind ? '</div>' : `<div class="f5row"><div class="tcol l">${T[0].f5}</div><b class="f5c" title="마지막 이닝 5점 이상 연속 득점으로 세트를 끝낸 것. 친 순간 점수 차로 우세(3점 이상 앞섬) · 박빙(±2점) · 열세(3점 이상 뒤짐) 비율">끝내기 장타</b><div class="tcol r">${T[1].f5}</div></div></div>`);
