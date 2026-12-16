@@ -5,6 +5,7 @@
 //         · 다음 라운드 선수들의 앞 라운드 결과가 DB 에 들어옴(자동 업데이트가 아직이면 다음 확인 때). 한 번 저장한 라운드는 다시 안 함
 //   대진 현황 창 '📸 대진 데이터 저장' = 지금 바로(조건 없이 다음 라운드)
 (function () {
+  if (window.PBA_TOUR) return;   // 드림 · 챌린지 화면에서는 돌지 않는다
   const q = new URLSearchParams(location.search);
   if (!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.pba) || !q.has('caster') || ['bcwin', 'sheetwin', 'drawwin'].some(k => q.has(k))) return;
   const KEY = 'pba_autodraw_done', LOG = 'pba_autodraw_log';

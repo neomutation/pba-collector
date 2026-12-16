@@ -351,7 +351,7 @@
     const n = A.length, bar = (v, max) => `<span class="awbar"><i style="width:${(v / max * 100).toFixed(1)}%"></i></span>`;
     const bins = {}; A.forEach(a => { const lo = Math.floor(a.avg / 0.5) * 0.5; bins[lo] = (bins[lo] || 0) + 1; });
     const bmax = Math.max(...Object.values(bins));
-    const RORD = ['PPQ', 'PQ', 'Q', '128강', '64강', '조별리그', '32강', '16강', '8강', '4강', '결승'];
+    const RORD = ['PPQ', 'PQ', 'Q', '512강', '256강', '128강', '64강', '조별리그', '32강', '16강', '8강', '4강', '결승'];
     const rc = A.reduce((o, a) => { const r = rnd(a) || '기록 없음'; o[r] = (o[r] || 0) + 1; return o; }, {});
     const rmax = Math.max(...Object.values(rc));
     const rateRow = (l, c, max) => `<td class="l">${l}</td><td class="v">${c}회</td><td class="v"><b>${pct(c / n)}</b></td><td class="c">${bar(c, max)}</td>`;
@@ -376,7 +376,7 @@
     const head = '<th class="c">순위</th><th class="l">선수</th><th>에버</th>';
     const seg = `<span class="bseg wseg"><button data-bgs="all" class="${V.bgS === 'all' ? 'on' : ''}">통산</button>${seasons.map(s => `<button data-bgs="${s}" class="${V.bgS === s ? 'on' : ''}">${seasonLabel(s)}</button>`).join('')}</span>`;
     const top = `<div class="bcol"><h4>최고 에버 TOP10</h4>${scrTbl(head, ranked(gs, 10).map(y => row(y, true)).join(''))}</div>`;
-    const ORDER = ['결승', '4강', '8강', '16강', '32강', '조별리그', '64강', '128강', 'Q', 'PQ', 'PPQ'];
+    const ORDER = ['결승', '4강', '8강', '16강', '32강', '조별리그', '64강', '128강', '256강', '512강', 'Q', 'PQ', 'PPQ'];
     const rounds = ORDER.filter(r => gs.some(g => roundName(g) === r));
     const byR = `<div class="bgrid">${rounds.map(r => `<div class="bcol"><h4>${esc(r)}<small>${gs.filter(g => roundName(g) === r).length.toLocaleString()}경기</small></h4>${scrTbl(head, ranked(gs.filter(g => roundName(g) === r), 5).map(y => row(y, false)).join(''))}</div>`).join('')}</div>`;
     return `<div class="bhead" style="padding:0 0 8px;border:0"><b style="font-size:13px">라운드별 베스트 게임</b>${seg}</div><div class="btop">${top}${byR}</div><div class="note">한 경기 에버 순위. 25점 단판까지 모든 1:1 경기 기준이고(기권 제외), 라운드별은 TOP5. <b style="color:#ffd60a">수상</b> = 공식 웰컴톱랭킹.</div>`;
@@ -403,7 +403,7 @@
     if (!V.season || !seasons.includes(V.season)) V.season = seasons[0];
     const inS = V.season === 'all' ? L.games : L.games.filter(g => g.season === V.season);
     const seqs = [...new Set(inS.map(g => g.seq))].sort((a, b) => (a === 'F' ? 99 : +a) - (b === 'F' ? 99 : +b));
-    const ORDER = ['결승', '4강', '8강', '16강', '32강', '조별리그', '64강', '128강', 'Q', 'PQ', 'PPQ'];
+    const ORDER = ['결승', '4강', '8강', '16강', '32강', '조별리그', '64강', '128강', '256강', '512강', 'Q', 'PQ', 'PPQ'];
     const inT = V.seq ? inS.filter(g => String(g.seq) === V.seq) : inS;
     const rounds = ORDER.filter(r => inT.some(g => roundName(g) === r));
     if (V.round && !rounds.includes(V.round)) V.round = '';

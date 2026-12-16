@@ -15,7 +15,10 @@ fi
 trap 'rmdir $LOCK 2>/dev/null' EXIT
 source lib/buildsig.sh
 
-if [[ $1 == team ]]; then
+if [[ $1 == dream ]]; then
+  log "빠른 업데이트 시작 (드림투어 $2 경기 끝남)"
+  ./update_sub.sh dream $2
+elif [[ $1 == team ]]; then
   log "빠른 업데이트 시작 (팀리그 경기 끝남)"
   ruby -Eutf-8 team_collect.rb --current >> data/collect_app.log 2>&1 || { log "빠른 업데이트: 팀리그 수집 실패"; exit 1; }
   ruby -Eutf-8 team_schedule.rb >> data/collect_app.log 2>&1 || log "빠른 업데이트: 팀리그 일정 실패 (계속)"

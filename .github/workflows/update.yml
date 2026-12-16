@@ -9,7 +9,7 @@ on:
   #  (봇이 GITHUB_TOKEN 으로 올리는 자료 커밋은 원래 다시 실행을 부르지 않아 되풀이되지 않음)
   push:
     branches: [main]
-    paths: ['app/**', 'static_export.rb', 'server.rb', 'data/official.json', 'data/prizes.json', 'data/matches/**']
+    paths: ['app/**', 'static_export.rb', 'server.rb', 'data/official.json', 'data/prizes.json', 'data/matches/**', 'data/dream/**', 'data/challenge/**']
 permissions:
   contents: write
   pages: write
@@ -46,6 +46,7 @@ jobs:
           ruby -Eutf-8 build_db.rb
           ruby -Eutf-8 model/build_predict.rb || true
           ruby -Eutf-8 build_team_db.rb || true
+          for t in dream challenge; do (export PBA_TOUR=$t; ruby -Eutf-8 build_db.rb && ruby -Eutf-8 model/build_predict.rb) || true; done
       - name: 모은 원본 자료 저장 (다음 실행이 이어서 쓰도록)
         if: github.event_name != 'push'
         run: |

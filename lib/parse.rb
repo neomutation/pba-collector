@@ -14,9 +14,9 @@ module PBA
         code = a['href'][/TourCode=(\d+)/, 1].to_i
         t = clean(a.text)
         dates = t.scan(/\d{4}-\d{2}-\d{2}/)
-        name = t.sub(/\s*(종료|진행중|예정).*$/, '').sub(/^-->\s*/, '').strip
+        name = t.sub(/\s*(종료|진행중|예정).*$/, '').sub(/\s*\d{4}-\d{2}-\d{2}\s*~.*$/, '').sub(/^-->\s*/, '').strip
         { code: code, type: type, season: season, name: name,
-          start: dates[0], end: dates[1], status: t[/종료|진행중|예정/],
+          start: dates[0], end: dates[1], status: t[/종료|진행중|예정/] || (t =~ /우승자\s*:\s*미정/ ? '예정' : nil),
           winner: t[/우승자\s*:\s*(\S+)/, 1] }
       end.uniq { |h| h[:code] }
     end

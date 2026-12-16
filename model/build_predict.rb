@@ -7,7 +7,8 @@ require 'json'
 
 R = 25
 ROOT = File.expand_path('..', __dir__)
-db = SQLite3::Database.new(File.join(ROOT, 'data', 'pba.db'), readonly: true)
+TOUR = %w[dream challenge].include?(ENV['PBA_TOUR']) ? ENV['PBA_TOUR'] : nil   # 드림 · 챌린지는 app/pdata/ind_<투어>.json
+db = SQLite3::Database.new(File.join(ROOT, 'data', *TOUR, 'pba.db'), readonly: true)
 now = {}
 players = {}
 prior = Hash.new { |h, k| h[k] = Array.new(R + 1, 0) }
@@ -31,6 +32,6 @@ end
 players.each_value { |p| n = now[p['t']]; p['h'].delete_if { |se, _| se.to_i < n - 6 } }
 out = { 'built' => Time.now.strftime('%Y-%m-%d %H:%M'), 'now' => now, 'prior' => prior, 'players' => players }
 dir = File.join(ROOT, 'app', 'pdata'); Dir.mkdir(dir) unless Dir.exist?(dir)
-path = File.join(dir, 'ind.json')
+path = File.join(dir, TOUR ? "ind_#{TOUR}.json" : 'ind.json')
 File.open(path, File.exist?(path) ? 'r+' : 'w') { |f| f.truncate(0); f.write(JSON.generate(out)) }
 warn "승부 예측 자료: 선수 #{players.size}명 → #{path}"

@@ -7,7 +7,7 @@ require 'sqlite3'
 require 'set'
 require_relative 'lib/model'
 
-DATA = File.join(PBA::ROOT, 'data')
+DATA = PBA::DATADIR
 DB_PATH = File.join(DATA, 'pba.db')
 tmp = DB_PATH + '.tmp'
 File.delete(tmp) if File.exist?(tmp)

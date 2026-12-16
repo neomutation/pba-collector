@@ -312,7 +312,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
   function indId(name, type) {
     const k = name + '|' + type; if (k in indCache) return indCache[k];
     indCache[k] = undefined;
-    api('/api/search?q=' + encodeURIComponent(name)).then(list => { const n0 = name.replace(/\s/g, ''); const x = list.filter(p => p.name.replace(/\s/g, '') === n0); const y = x.find(p => p.type === type) || x[0]; indCache[k] = y ? y.id : null; render(); }).catch(() => { indCache[k] = null; });
+    api('/api/search?tour=main&q=' + encodeURIComponent(name)).then(list => { const n0 = name.replace(/\s/g, ''); const x = list.filter(p => p.name.replace(/\s/g, '') === n0); const y = x.find(p => p.type === type) || x[0]; indCache[k] = y ? y.id : null; render(); }).catch(() => { indCache[k] = null; });
     return undefined;
   }
   // 라운드 짧게: 결승 = 결, 4강 = 4, 8강 = 8 … (그 밖은 홈피 이름 그대로, 조별리그 = 조)
@@ -324,7 +324,7 @@ header.top .sheetbtn:hover { background: rgba(255,255,255,.2); }
     const ids = [indId(o.p[0][0], type), indId(o.p[1][0], type)]; if (ids.includes(undefined)) return undefined; if (ids.includes(null)) return null;
     const k = 'h|' + ids.join('|'); if (k in indCache) return indCache[k];
     indCache[k] = undefined;
-    api(`/api/h2h?a=${encodeURIComponent(ids[0])}&b=${encodeURIComponent(ids[1])}`).then(gs => {
+    api(`/api/h2h?tour=main&a=${encodeURIComponent(ids[0])}&b=${encodeURIComponent(ids[1])}`).then(gs => {
       const last = gs[gs.length - 1];
       indCache[k] = { gs: gs.map(g => ({ season: g.season, seq: g.seq, rc: g.round_code, rr: g.round_raw, win: !!g.win, sw: g.sw, sl: g.sl })), a: o.p[0][0], b: o.p[1][0], games: gs.length, w: gs.filter(g => g.win).length, l: gs.filter(g => !g.win).length, sw: gs.reduce((x, g) => x + (g.sw || 0), 0), sl: gs.reduce((x, g) => x + (g.sl || 0), 0), last: last ? { date: last.date, round: rdShort(last), win: !!last.win, sw: last.sw, sl: last.sl, single: !!last.single } : null };
       render();

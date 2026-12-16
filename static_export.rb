@@ -67,5 +67,29 @@ meta = JSON.parse(get('/api/meta'))
 meta['ui'] = Time.now.to_f   # 새로 올릴 때마다 바뀌어 휴대폰 화면이 새 화면으로 다시 불러온다
 save('meta.json', JSON.generate(meta))
 
+# 드림투어 · 챌린지투어: 같은 모양의 파일을 data/<투어>/ 에 따로 (화면에서 투어를 고를 때만 받는다)
+%w[dream challenge].each do |tour|
+  path = File.join(ROOT, 'data', tour, 'pba.db')
+  next unless File.exist?(path)
+  sdb = SQLite3::Database.new(path)
+  sdb.results_as_hash = true
+  list = sdb.execute(<<~SQL).map { |r| r.reject { |k, _| k.is_a?(Integer) } }
+    SELECT p.id, p.name, p.type, p.birth, p.photo, COUNT(g.pst) AS n, MAX(g.season) AS last
+    FROM players p LEFT JOIN games g ON g.player = p.id GROUP BY p.id ORDER BY n DESC
+  SQL
+  save("#{tour}/players.json", JSON.generate(list))
+  list.each_with_index do |p, i|
+    save("#{tour}/player/#{p['id']}.json", get("/api/player?tour=#{tour}&id=#{URI.encode_www_form_component(p['id'])}"))
+    $stderr.print "\r#{tour} 선수 #{i + 1}/#{list.size}" if (i % 20).zero? || i == list.size - 1
+  end
+  $stderr.puts
+  %w[PBA LPBA].each do |t|
+    %w[league awards board].each { |k| save("#{tour}/#{k}_#{t}.json", get("/api/#{k}?tour=#{tour}&type=#{t}")) }
+  end
+  m = JSON.parse(get("/api/meta?tour=#{tour}"))
+  m['ui'] = meta['ui']
+  save("#{tour}/meta.json", JSON.generate(m))
+end
+
 size = Dir[File.join(OUT, '**', '*')].sum { |f| File.file?(f) ? File.size(f) : 0 }
 $stderr.puts "완료: #{OUT} (#{(size / 1048576.0).round(1)}MB, 선수 #{players.size}명)"

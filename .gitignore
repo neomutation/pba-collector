@@ -5,6 +5,8 @@ tmp/
 out/
 site/
 data/*.db
+data/*/*.db
+data/*/.*.sig
 data/*.log
 data/.update.lock
 .DS_Store

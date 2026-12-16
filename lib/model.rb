@@ -4,7 +4,7 @@ require_relative 'pba'
 
 # data/matches/*.json 을 선수 관점의 한 줄(경기)로 풀어서 다룬다.
 module Model
-  DATA = File.join(PBA::ROOT, 'data')
+  DATA = PBA::DATADIR
 
   def self.tours
     @tours ||= JSON.parse(File.read(File.join(DATA, 'tours.json')), symbolize_names: true).each_with_object({}) { |t, h| h[t[:code]] = t }
@@ -12,7 +12,10 @@ module Model
 
   def self.round_value(label)
     case label
-    when /\A(\d+)강\z/ then $1.to_i
+    when /\A(\d+)강\z/
+      n = $1.to_i
+      # 드림 · 챌린지 첫 라운드는 참가 인원 그대로 적힌 대회가 있다 (178강 · 294강) → 256강 · 512강
+      PBA::TOUR && n > 128 && (n & (n - 1)) != 0 ? 1 << Math.log2(n).ceil : n
     when '결승' then 2
     when '준결승' then 4
     else label
@@ -31,6 +34,11 @@ module Model
       end
     end
     out
+  end
+
+  # 단판 경기: LPBA 25점. 드림 · 챌린지는 예선이 30 · 35점 단판
+  def self.single_match?(sets)
+    sets.size == 1 && (PBA::TOUR ? sets[0]['gp'].to_i >= 25 : sets[0]['gp'] == 25)
   end
 
   def self.set_no(label)
@@ -61,8 +69,8 @@ module Model
         end
       end
     end
-    if sets.size == 1 && sets[0]['gp'] == 25 && sets[0]['players'].map { |p| p['pts'] }.uniq.size == 1 && sets[0]['record']
-      rec = sets[0]['record']; rr = runs(rec, 25)
+    if single_match?(sets) && sets[0]['players'].map { |p| p['pts'] }.uniq.size == 1 && sets[0]['record']
+      rec = sets[0]['record']; rr = runs(rec, sets[0]['gp'])
       if rr && rec['names'].size == 2
         nm = rec['names']; sa = rr[0].select { |x| x > 0 }.sort.reverse; sb = rr[1].select { |x| x > 0 }.sort.reverse
         labels = %w[하이런 세컨 서드]; steps = []; decided = nil
@@ -74,7 +82,7 @@ module Model
         winner = sets[0]['players'].find { |p| p['win'] }
         pts = sets[0]['players'][0]['pts']; inn = sets[0]['players'][0]['inn']
         tail = decided ? "#{steps.join(' → ')}" : "하이런 전부 동일 → 뱅킹 재대결"
-        notes[:tie] = "25점 단판 동점 #{pts}:#{pts} (#{inn}이닝). #{tail} → #{winner ? winner['name'] : '?'} 승"
+        notes[:tie] = "#{sets[0]['gp']}점 단판 동점 #{pts}:#{pts} (#{inn}이닝). #{tail} → #{winner ? winner['name'] : '?'} 승"
       end
     end
     m['players'].each_index.map do |i|
@@ -112,8 +120,8 @@ module Model
       loses = srows.count { |s| !s[:win] }
       { tour: m['tour'], season: tour[:season], type: tour[:type], seq: tour[:seq], pst: m['pst'],
         date: m['date'], time: m['time'], round_code: m['round_code'].to_i, round: (m['round'] == '예선' && m['round_code'].to_i > 0 ? m['round_code'].to_i : round_value(m['round'])), round_raw: m['round'],
-        list_kind: m['list_kind'], single: sets.size == 1 && sets[0]['gp'] == 25,
-        player: me['name'], opp: op['name'], win: (sets.size == 1 && sets[0]['gp'] == 25 ? mine.(sets[0])['win'] : me['win']), set_score: [me['score'], op['score']],
+        list_kind: m['list_kind'], single: single_match?(sets),
+        player: me['name'], opp: op['name'], win: (single_match?(sets) ? mine.(sets[0])['win'] : me['win']), set_score: [me['score'], op['score']],
         tiebreak: trow, tiebreak_win: me['tiebreak_win'], sets: srows,
         ball: (srows.first && srows.first[:first] ? 'white' : (srows.first && (sets[0]['record'] || {})['first'] ? 'yellow' : srows.first && srows.first[:ball])), site_avg: me['avg'], site_hr: me['hr'],
         shutout: me['win'] && loses.zero? && wins >= 3, notes: notes }

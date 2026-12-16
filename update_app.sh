@@ -59,4 +59,5 @@ else
   rm -f data/.team.sig
   ruby -Eutf-8 build_team_db.rb >> data/collect_app.log 2>&1 && echo $SIG > data/.team.sig || log "팀리그 DB 실패"
 fi
+[[ -f data/dream/pba.db ]] && { ./update_sub.sh dream || log "드림투어 업데이트 실패 (계속 진행)" }
 log "업데이트 완료: $(sqlite3 data/pba.db 'select count(*)/2 from games')경기, 마지막 경기 $(sqlite3 data/pba.db 'select max(date) from games')"

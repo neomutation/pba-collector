@@ -8,7 +8,8 @@ require 'open3'
 require 'thread'
 
 ROOT = __dir__
-DATA = File.join(ROOT, 'data')
+TOUR = %w[dream challenge].include?(ENV['PBA_TOUR']) ? ENV['PBA_TOUR'] : nil
+DATA = TOUR ? File.join(ROOT, 'data', TOUR) : File.join(ROOT, 'data')
 OUT = File.join(DATA, 'prizes.json')
 now = Time.now
 current = now.month < 6 ? now.year - 1 : now.year
@@ -37,7 +38,7 @@ Array.new(6) do
     loop do
       item = (q.pop(true) rescue nil) or break
       code, type, season = item
-      j = get("https://www.pbatour.org/ko/stats/service/tour?memCode=#{code}&seasonCode=#{season}&pbaType=#{type == 'LPBA' ? 'LPBA1' : 'PBA1'}")
+      j = get("https://www.pbatour.org/ko/stats/service/tour?memCode=#{code}&seasonCode=#{season}&pbaType=#{{ 'dream' => 'PBA2', 'challenge' => 'PBA3' }[TOUR] || (type == 'LPBA' ? 'LPBA1' : 'PBA1')}")
       next $stderr.puts("! #{code} #{season}") unless j
       list = (j['result'] && j['result']['list']) || []
       lock.synchronize do

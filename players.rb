@@ -8,7 +8,7 @@ require 'nokogiri'
 require 'thread'
 require_relative 'lib/pba'
 
-DATA = File.join(PBA::ROOT, 'data')
+DATA = PBA::DATADIR
 OUT = File.join(DATA, 'players.json')
 only_missing = ARGV.include?('--missing')
 
@@ -79,7 +79,7 @@ Array.new(4) do
       item = (q.pop(true) rescue nil) or break
       code, p = item
       begin
-        html = PBA.get('/mob/contest_new/admin/PBA_player_detail.asp', { playerType: p['type'], MemCode: code, sel_Year: 0 }, false)
+        html = PBA.get('/mob/contest_new/admin/PBA_player_detail.asp', { playerType: { 'PBA2' => '2부', 'PBA3' => '3부' }[PBA::SITE_TYPE] || p['type'], MemCode: code, sel_Year: 0 }, false)
         r = parse(html).merge('code' => code, 'type' => p['type'])
         r['name'] = p['name'] if r['name'].to_s.empty?
         lock.synchronize { res[code] = r }

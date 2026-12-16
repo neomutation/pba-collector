@@ -1063,11 +1063,16 @@ table.cfold .cfb { color: var(--accent); }
   #teamApp .sec table.games td.gav .goa { display: block; color: var(--sub); }   /* 상대 에버는 늘 아래 줄 (줄마다 높이 같게) */
   #teamApp .sec table.games table.setdet td { white-space: normal; font-size: 11px; }
 }
+#tourSel { flex: none; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 5px 4px; max-width: 108px; cursor: pointer; }
+#tourSel[hidden], body.teammode #tourSel, body.sheetwin #tourSel { display: none; }
+html[data-tour] #tourSel { background: var(--accent); border-color: var(--accent); color: #fff; }
+html[data-tour] :is([data-bt="LPBA"], [data-btab="top"]) { display: none; }
+@media (max-width: 760px) { #tourSel { font-size: 11px; max-width: 78px; padding: 4px 1px; border-radius: 6px; } }
 </style>
 
 </head>
 <body>
-<header class="top"><h1>PBA 기록 비교</h1><nav class="apptabs"><button data-app="indiv" class="on">개인투어</button><button data-app="team">팀리그</button></nav><button id="bcBtn" class="bcbtn" hidden>📺 <span class="hl">방송 </span>요약</button><button id="tbcBtn" class="bcbtn" hidden>📺 <span class="hl">방송 </span>요약</button><button id="swapBtn" class="bcbtn" data-swap hidden title="왼쪽 · 오른쪽 선수를 서로 바꾸기">⇄<span class="hl"> 좌우</span></button><button id="tswapBtn" class="bcbtn" data-swap hidden title="왼쪽 · 오른쪽 팀을 서로 바꾸기">⇄<span class="hl"> 좌우</span></button><span id="sheetSlot"></span><span class="meta" id="meta"></span><button id="updBtn" class="bcbtn updbtn" title="홈피에서 새 경기 결과를 지금 바로 받아옵니다"><i>↻</i><span class="hl"> 업데이트</span></button></header>
+<header class="top"><h1>PBA 기록 비교</h1><select id="tourSel" hidden aria-label="투어 선택"><option value="">PBA·LPBA</option><option value="dream">드림투어</option><option value="challenge">챌린지투어</option></select><nav class="apptabs"><button data-app="indiv" class="on">개인투어</button><button data-app="team">팀리그</button></nav><button id="bcBtn" class="bcbtn" hidden>📺 <span class="hl">방송 </span>요약</button><button id="tbcBtn" class="bcbtn" hidden>📺 <span class="hl">방송 </span>요약</button><button id="swapBtn" class="bcbtn" data-swap hidden title="왼쪽 · 오른쪽 선수를 서로 바꾸기">⇄<span class="hl"> 좌우</span></button><button id="tswapBtn" class="bcbtn" data-swap hidden title="왼쪽 · 오른쪽 팀을 서로 바꾸기">⇄<span class="hl"> 좌우</span></button><span id="sheetSlot"></span><span class="meta" id="meta"></span><button id="updBtn" class="bcbtn updbtn" title="홈피에서 새 경기 결과를 지금 바로 받아옵니다"><i>↻</i><span class="hl"> 업데이트</span></button></header>
 <div id="live"></div>
 <div id="bc" hidden></div>
 <div id="h2h"></div>
@@ -1085,6 +1090,47 @@ table.cfold .cfb { color: var(--accent); }
 </div>
 <script>
 'use strict';
+// ── 투어 선택 (맥 앱 · 휴대폰 사이트): PBA·LPBA / 드림투어 / 챌린지투어. 화면은 하나, 자료 요청에 ?tour= 를 붙여 서버가 그 투어 DB 로 답한다.
+//  고른 투어는 localStorage pba_tour (방송요약 · 기록지 · 대진 새 창도 같이 따라감), 고른 선수는 투어마다 따로 기억
+const PBA_TOUR = window.PBA_TOUR = (() => { try { const t = localStorage.getItem('pba_tour'); return t === 'dream' || t === 'challenge' ? t : ''; } catch (e) { return ''; } })();
+const playerKey = k => (k === 'player_a' || k === 'player_b') && PBA_TOUR ? k + '_' + PBA_TOUR : k;
+window.addEventListener('storage', e => { if (e.key === 'pba_tour') location.reload(); });
+if (PBA_TOUR) {
+  document.documentElement.dataset.tour = PBA_TOUR;
+  const f0 = window.fetch.bind(window);
+  window.fetch = (u, o) => {
+    if (typeof u === 'string') {
+      if (/^\/api\/(search|player|h2h|official|awards|league|board|live|draw|meta)(\?|$)/.test(u) && !/[?&](sub=|tour=main)/.test(u)) u += (u.includes('?') ? '&' : '?') + 'sub=' + PBA_TOUR;
+      else if (u === 'pdata/ind.json') u = `pdata/ind_${PBA_TOUR}.json`;
+    }
+    return f0(u, o);
+  };
+  // 드림 · 챌린지의 단판은 30 · 35점이라 화면 글자 '25점 단판'을 '단판'으로
+  const sw = s => s.replace(/25점 단판/g, '단판').replace(/^25점$/, '단판');
+  const fix = n => {
+    if (n.nodeType === 3) { if (n.data.includes('25점')) { const t = sw(n.data); if (t !== n.data) n.data = t; } return; }
+    if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.nodeName)) return;
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+    for (let t = w.nextNode(); t; t = w.nextNode()) if (t.data.includes('25점') && !/^(SCRIPT|STYLE)$/.test(t.parentNode.nodeName)) { const v = sw(t.data); if (v !== t.data) t.data = v; }
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    fix(document.body);
+    new MutationObserver(ms => ms.forEach(m => m.type === 'characterData' ? fix(m.target) : m.addedNodes.forEach(fix))).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+}
+function tourSelInit(ready) {
+  const s = document.getElementById('tourSel');
+  if (!s || !ready || !ready.length) return;
+  [...s.options].forEach(o => { o.hidden = o.disabled = !!o.value && !ready.includes(o.value); });
+  s.value = PBA_TOUR; s.hidden = false;
+  if (s.onchange) return;
+  s.onchange = () => {
+    try { localStorage.setItem('pba_tour', s.value); } catch (e) {}
+    const h = new URLSearchParams(location.hash.slice(1)); h.delete('a'); h.delete('b');
+    history.replaceState(null, '', location.pathname + location.search + '#' + h.toString());
+    location.reload();
+  };
+}
 // 화면 오류·느린 동작은 서버(data/app_ui.log)에 남긴다
 window.uiLog = msg => { try { navigator.sendBeacon('/api/uilog', String(msg).slice(0, 2000)); } catch (e) {} };
 window.addEventListener('error', e => uiLog(`오류: ${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno}) ${location.hash}`));
@@ -1096,7 +1142,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const STATIC = !!window.PBA_STATIC;
 const api = p => STATIC ? staticApi(p) : fetch(p).then(r => r.json());
 const sjson = u => fetch(u, { cache: u.includes('meta') ? 'no-store' : 'default' }).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-let staticPlayers = null, staticOfficial = null;
+let staticPlayers = {}, staticOfficial = null;
 // 이름 검색: 글자 또는 초성이 이어서 맞으면 찾음 (ㅈㄱㅎ, 조ㄱㅎ, 건휘 모두) — board.js · server.rb 와 같은 규칙
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const choOf = c => { const n = c.charCodeAt(0) - 0xAC00; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : c; };
@@ -1113,25 +1159,27 @@ function nameHit(name, q) {
 const stamp = () => (window.__metaBuilt ? '?v=' + encodeURIComponent(window.__metaBuilt) : '');   // 새 자료가 올라오면 옛 파일을 다시 쓰지 않게
 function staticApi(p) {
   const u = new URL(p, location.href), q = u.searchParams;
+  const D = 'data/' + (PBA_TOUR && q.get('tour') !== 'main' ? PBA_TOUR + '/' : '');   // 드림 · 챌린지는 data/<투어>/ 의 파일
   switch (u.pathname.replace(/^.*\/api\//, '/api/')) {
-    case '/api/search': { const s = (q.get('q') || '').trim(); return (staticPlayers || (staticPlayers = sjson('data/players.json' + stamp()))).then(l => s ? l.filter(x => nameHit(x.name, s)).slice(0, 20) : []); }
-    case '/api/player': return sjson(`data/player/${q.get('id')}.json${stamp()}`);
-    case '/api/league': return sjson(`data/league_${q.get('type')}.json${stamp()}`);
-    case '/api/board': return sjson(`data/board_${q.get('type')}.json${stamp()}`);
-    case '/api/awards': return sjson(`data/awards_${q.get('type')}.json${stamp()}`);
+    case '/api/search': { const s = (q.get('q') || '').trim(); return (staticPlayers[D] || (staticPlayers[D] = sjson(D + 'players.json' + stamp()))).then(l => s ? l.filter(x => nameHit(x.name, s)).slice(0, 20) : []); }
+    case '/api/player': return sjson(`${D}player/${q.get('id')}.json${stamp()}`);
+    case '/api/league': return sjson(`${D}league_${q.get('type')}.json${stamp()}`);
+    case '/api/board': return sjson(`${D}board_${q.get('type')}.json${stamp()}`);
+    case '/api/awards': return sjson(`${D}awards_${q.get('type')}.json${stamp()}`);
     case '/api/team/all': return sjson('data/team_all.json' + stamp());
-    case '/api/meta': return sjson('data/meta.json?t=' + Date.now()).then(m => { window.__metaBuilt = m.built; return m; });
-    case '/api/h2h': return staticH2H(q.get('a'), q.get('b'));
+    case '/api/meta': return sjson(D + 'meta.json?t=' + Date.now()).then(m => { window.__metaBuilt = m.built; return m; });
+    case '/api/h2h': return staticH2H(q.get('a'), q.get('b'), q.get('tour') === 'main' ? '&tour=main' : '');
     // 공식 시즌 순위 · 기록: GitHub 에선 pbatour 가 막혀 맥이 받아 올린 data/official.json (official.rb) 에서 꺼낸다
-    case '/api/official': return (staticOfficial || (staticOfficial = sjson('data/official.json' + stamp()).catch(() => ({})))).then(all => {
+    case '/api/official': if (PBA_TOUR) return Promise.resolve(null);
+      return (staticOfficial || (staticOfficial = sjson('data/official.json' + stamp()).catch(() => ({})))).then(all => {
       const v = all[q.get('id')];
       return v && v.season === +q.get('season') ? { rank: v.rank, season: v.season_rec, tour: v.tour && v.tour === +q.get('tour') ? v.tour_rec : null } : null; });
     default: return Promise.resolve(null);   // live · active · uilog
   }
 }
 // 맞대결: 두 선수 파일에서 서로 만난 경기를 찾아 서버와 같은 모양으로 (상대 세트 기록 붙임)
-async function staticH2H(a, b) {
-  const [A, B] = await Promise.all([staticApi('/api/player?id=' + a), staticApi('/api/player?id=' + b)]);
+async function staticH2H(a, b, t = '') {
+  const [A, B] = await Promise.all([staticApi('/api/player?id=' + a + t), staticApi('/api/player?id=' + b + t)]);
   const theirs = Object.fromEntries(B.games.filter(g => g.opp === a).map(g => [g.pst, g]));
   return A.games.filter(g => g.opp === b).map(g => { const o = theirs[g.pst] || {}; return { ...g, opp_sets: o.sets, opp_avg: o.avg, opp_hr: o.hr, opp_tiebreak: o.tiebreak }; });
 }
@@ -1152,7 +1200,7 @@ const int = v => v == null ? '' : String(v);
 const won = n => n == null ? '' : (n >= 1e8 ? (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + '억' : Math.round(n / 1e4).toLocaleString() + '만');
 const ratio = (a, b) => b ? a / b : null;
 const sum = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
-const ROUND_ORDER = ['PPQ', 'PQ', 'Q', '예선', '128강', '64강', '조별리그', '32강', '16강', '8강', '4강', '준결승', '결승'];
+const ROUND_ORDER = ['PPQ', 'PQ', 'Q', '예선', '512강', '256강', '128강', '64강', '조별리그', '32강', '16강', '8강', '4강', '준결승', '결승'];
 // 사이트가 128·64·32강을 '예선'으로 적은 대회가 많아서 실제 라운드(round_code)로 바꿔 쓴다. 월드챔피언십 32 는 조별리그
 const roundName = g => {
   const r = g.round_raw || '';
@@ -1178,12 +1226,19 @@ function tourSponsor(name) {
 // 스폰서 짧은 이름 (대회 칩과 같은 우리 · 하이원 · 크라운 · NH …, 3자를 넘으면 앞 3자)
 function tourSpName(name) { const s = tourSponsor(name); return s && [...s[0]].length <= 3 ? s[0] : tourAbbr(name); }
 function tourAbbr(name) {
+  // 드림 · 챌린지 대회명은 연도 · 투어 이름을 빼고 남는 스폰서 앞 세 글자 (고리나 → 고리나, 스폰서가 없으면 드림 · 챌린지)
+  if (window.PBA_TOUR) {
+    if (/파이널/.test(name || '')) return '파이널';
+    const c = String(name || '').replace(/\s/g, '').replace(/\d{2,4}-\d{2,4}(시즌)?|L?PBA|Billiboard|Dream|Challenge|Tour|드림투어|챌린지투어|개막전|[\d,]+차전?/gi, '');
+    if (/^helix/i.test(c)) return '헬릭스';
+    return [...c].slice(0, 3).join('') || (window.PBA_TOUR === 'dream' ? '드림' : '챌린지');
+  }
   const n = String(name || '').replace(/^\s*\[[^\]]*\]\s*/, '').replace(/\s/g, '');
   const hit = TOUR_SPONSORS.map(s => [s, n.indexOf(s)]).filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1])[0];
   return hit ? TOUR_ABBR_FIX[hit[0]] || [...hit[0]].slice(0, 3).join('') : [...n.replace(/^L?PBA(TOUR)?/i, '')].slice(0, 3).join('');
 }
 // 대회 성적(results.result): '1'·'2'·'3' = 우승·준우승·3위, 숫자 = 그 라운드 탈락(8 → 8강), Q·PQ·PPQ, 서바이벌 시절은 'N위'
-const RES_CLS = { 1: 'r1', 2: 'r2', 3: 'r3', 8: 'r8', 16: 'r16', 32: 'r32', 64: 'r64', 128: 'r128', 256: 'r128', Q: 'rq', PQ: 'rq', PPQ: 'rq' };
+const RES_CLS = { 1: 'r1', 2: 'r2', 3: 'r3', 8: 'r8', 16: 'r16', 32: 'r32', 64: 'r64', 128: 'r128', 256: 'r128', 512: 'r128', Q: 'rq', PQ: 'rq', PPQ: 'rq' };
 const resultClass = r => RES_CLS[r] || '';
 const resultText = r => r === '1' ? '우승' : r === '2' ? '준우승' : r === '3' ? '3위' : /^\d+$/.test(r || '') ? `${r}강` : r;
 // 상금 표 순위(공동 순위)를 대회 성적으로: 1 우승, 2 준우승, 3~4 3위, 5~8 8강, 9~16 16강 …
@@ -3675,7 +3730,7 @@ const rkTable = !rkSeasons.length && !p.prize ? '' : `<div class="tw"><table cla
   }
   // 라운드별 탈락 횟수: 대회마다 마지막 경기를 진 라운드. 아래 작은 글씨 = 그 라운드 에버, 그 기간 대회 중 비율. 마지막 줄은 우승
   roundTable(cols, mode) {
-    const ORDER = ['PPQ', 'PQ', 'Q', '128강', '64강', '조별리그', '32강', '16강', '8강', '4강', '결승'];
+    const ORDER = ['PPQ', 'PQ', 'Q', '512강', '256강', '128강', '64강', '조별리그', '32강', '16강', '8강', '4강', '결승'];
     // 대회별 결과: { tour: '128강' | ... | '우승' }  (아직 이기고 올라가 있는 진행 중 대회는 뺌)
     const outOf = gs => {
       const by = {};
@@ -4571,7 +4626,8 @@ function bcWinShow() { if (document.body.classList.contains('teammode')) TeamApp
 if (BCWIN) addEventListener('storage', e => {
   const k = (e.key || '').replace(/^pba_/, ''), v = e.newValue;
   if (k === 'app' && v) { setApp(v); bcWinShow(); return; }
-  if ((k === 'player_a' || k === 'player_b') && v) { const p = panes[k.slice(-1)]; if (!p.data || p.data.player.id !== v) p.load(v); return; }
+  const pk = ['player_a', 'player_b'].find(x => playerKey(x) === k);
+  if (pk && v) { const p = panes[pk.slice(-1)]; if (!p.data || p.data.player.id !== v) p.load(v); return; }
   if ((k === 'team_ta' || k === 'team_tb') && window.TeamApp) TeamApp.pick(k.slice(-2), v);
 });
 // 좌우 바꾸기 (⇄ 좌우 버튼): 왼쪽 · 오른쪽 선수(팀)를 서로 바꾼다. 다시 받지 않고 칸끼리 자료를 맞바꿔 바로 그린다
@@ -4755,8 +4811,8 @@ function partify(root, sel, save, opts = {}) {
 // 세부 항목 칸마다 켠 키워드 기억 (두 선수 칸 공통). id 앞에 i: 개인 · t: 팀
 function partSel(id) { try { return JSON.parse(localStorageGet('secparts') || '{}')[id] || []; } catch (e) { return []; } }
 function partSave(id, sel) { try { const o = JSON.parse(localStorageGet('secparts') || '{}'); o[id] = sel.slice(); localStorageSet('secparts', JSON.stringify(o)); } catch (e) {} }
-function localStorageGet(k) { try { return localStorage.getItem('pba_' + k); } catch (e) { return null; } }
-function localStorageSet(k, v) { try { localStorage.setItem('pba_' + k, v); } catch (e) {} }
+function localStorageGet(k) { try { return localStorage.getItem('pba_' + playerKey(k)); } catch (e) { return null; } }
+function localStorageSet(k, v) { try { localStorage.setItem('pba_' + playerKey(k), v); } catch (e) {} }
 // ── 수납(접기 · 펼치기) ── .fblk 블록 머리(.fhd) 오른쪽 ▾ 버튼을 누르면 머리만 남고 접힌다.
 //  data-fk = 상태 키: 같은 키 블록은 함께 접힘(두 팀 · 두 선수 칸). 상태는 localStorage 'folds' 에 기억
 //  applyFolds(root): 방송요약 칸(section.bcsec) · 팀 항목 안 소제목(.subhead ~ 다음 소제목)을 블록으로 묶고 상태 · 버튼을 붙인다
@@ -5063,6 +5119,7 @@ async function checkMeta() {
   // 화면 파일이 바뀌었으면 새 화면으로 다시 불러온다 (보던 선수·팀은 주소에 남아 있어 그대로 열림)
   if (uiAt && m.ui && m.ui !== uiAt) { location.reload(); return; }
   uiAt = m.ui;
+  tourSelInit(m.subtours);
   $('#meta').innerHTML = `<span>${m.matches.toLocaleString()}경기 · 마지막 경기 ${esc(m.last_date)}</span><span>업데이트 ${esc(m.built)}</span>`;
   $('#meta').title = [...$('#meta').children].map(s => s.textContent).join(' · ');
   if (builtAt && builtAt !== m.built) {

@@ -8,7 +8,7 @@ require 'optparse'
 require 'thread'
 require_relative 'lib/parse'
 
-opts = { since: 2022, types: %w[PBA LPBA], workers: 4, tours: nil }
+opts = { since: PBA::TOUR ? 2019 : 2022, types: PBA::TOUR ? %w[PBA] : %w[PBA LPBA], workers: PBA::TOUR ? 6 : 4, tours: nil }
 OptionParser.new do |o|
   o.on('--since YEAR', Integer) { |v| opts[:since] = v }
   o.on('--types LIST') { |v| opts[:types] = v.split(',') }
@@ -17,7 +17,7 @@ OptionParser.new do |o|
 end.parse!
 
 P = PBA::Parse
-DATA = File.join(PBA::ROOT, 'data')
+DATA = PBA::DATADIR
 
 def log(msg) $stderr.puts "[#{Time.now.strftime('%H:%M:%S')}] #{msg}" end
 
@@ -25,12 +25,12 @@ def load_tours(opts)
   tours = []
   opts[:types].each do |type|
     (opts[:since]..Time.now.year).each do |season|
-      html = PBA.get('/mob/contest_new/admin/pba_info_lst.asp', { playerType: type, SeasonCode: season }, false)
+      html = PBA.get('/mob/contest_new/admin/pba_info_lst.asp', { playerType: PBA::SITE_TYPE || type, SeasonCode: season }, false)
       list = P.tour_list(html, type, season)
       list = list.sort_by { |t| [t[:end].to_s, t[:code]] }
       regular = 0
       list.each do |t|
-        if t[:name] =~ /월드\s*챔피언십/
+        if t[:name] =~ /월드\s*챔피언십/ && !PBA::TOUR
           t[:seq] = 'F'
         else
           regular += 1

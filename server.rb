@@ -10,10 +10,19 @@ ROOT = __dir__
 DB_PATH = File.join(ROOT, 'data', 'pba.db')
 PORT = (ENV['PORT'] || 4567).to_i
 
+# 투어: 요청의 ?tour=dream|challenge 에 따라 자료 폴더 · DB 가 바뀐다 (없으면 PBA · LPBA). 요청 스레드마다 따로
+SUB_TOURS = %w[dream challenge].freeze
+def cur_tour() Thread.current[:pba_tour] end
+def data_dir() cur_tour ? File.join(ROOT, 'data', cur_tour) : File.join(ROOT, 'data') end
+def db_path() File.join(data_dir, 'pba.db') end
 def db
-  @db = nil if @db_mtime != File.mtime(DB_PATH)     # build_db.rb 로 새로 만들면 다시 연다
-  @db_mtime = File.mtime(DB_PATH)
-  @db ||= SQLite3::Database.new(DB_PATH, readonly: true).tap { |d| d.results_as_hash = true }
+  path = db_path; mt = File.mtime(path)
+  @dbs ||= {}
+  hit = @dbs[path]
+  return hit[1] if hit && hit[0] == mt             # build_db.rb 로 새로 만들면 다시 연다
+  d = SQLite3::Database.new(path, readonly: true).tap { |x| x.results_as_hash = true }
+  @dbs[path] = [mt, d]
+  d
 end
 
 def rows(sql, *args) db.execute(sql, args).map { |r| r.reject { |k, _| k.is_a?(Integer) } } end
@@ -66,9 +75,10 @@ end
 
 # 시즌 순위(계산값): 그 시즌 대회별 랭킹 포인트(pbatour 상금 표의 포인트) 합으로 같은 종목 선수끼리 줄 세운다
 def season_ranks(type)
-  @rank_cache = {} if @rank_mtime != File.mtime(DB_PATH)
-  @rank_mtime = File.mtime(DB_PATH)
-  @rank_cache[type] ||= begin
+  @rank_cache ||= {}
+  rkey = [db_path, type]; mt = File.mtime(db_path)
+  @rank_cache.delete(rkey) if @rank_cache[rkey] && @rank_cache[rkey][0] != mt
+  (@rank_cache[rkey] ||= [mt, begin
     by = Hash.new { |h, k| h[k] = Hash.new(0) }; money = Hash.new { |h, k| h[k] = Hash.new(0) }
     rows('SELECT z.player, z.season, z.points, z.prize FROM prizes z JOIN players p ON p.id = z.player WHERE p.type = ?', type)
       .each { |r| by[r['season']][r['player']] += r['points'].to_i; money[r['season']][r['player']] += r['prize'].to_i }
@@ -79,7 +89,7 @@ def season_ranks(type)
       mr = rank_of.(money[season])
       [season, h.map { |pl, v| [pl, { 'rank' => pr[pl], 'points' => v, 'of' => h.size, 'prize' => money[season][pl], 'prize_rank' => mr[pl] }] }.to_h]
     end.to_h
-  end
+  end])[1]
 end
 
 def player(id)
@@ -185,6 +195,15 @@ end
 
 srv = WEBrick::HTTPServer.new(Port: PORT, BindAddress: '127.0.0.1', AccessLog: [], Logger: WEBrick::Log.new($stderr, WEBrick::Log::WARN))
 json = ->(res, obj) { res['Content-Type'] = 'application/json; charset=utf-8'; res.body = JSON.generate(obj) }
+# 모든 /api 요청: 처리 전에 그 요청의 투어를 정한다
+srv.define_singleton_method(:mount_proc) do |dir, proc = nil, &block|
+  h = proc || block
+  super(dir) do |req, res|
+    t = (req.query['sub'] || req.query['tour']).to_s   # sub= 가 먼저: /api/official 은 tour= 를 대회 번호로 쓴다
+    Thread.current[:pba_tour] = SUB_TOURS.include?(t) && File.exist?(File.join(ROOT, 'data', t, 'pba.db')) ? t : nil
+    h.call(req, res)
+  end
+end
 
 # 이름 검색: 글자 또는 초성이 이어서 맞으면 찾음 (ㅈㄱㅎ, 조ㄱㅎ, 건휘 모두) — 화면(index.html · board.js)과 같은 규칙
 CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'.chars
@@ -223,8 +242,8 @@ end
 srv.mount_proc('/api/official') do |req, res|
   id = req.query['id'].to_s.force_encoding('utf-8')[/\AM\d+\z/].to_s
   season = req.query['season'].to_i; tour = req.query['tour'].to_i
-  type = req.query['type'].to_s == 'LPBA' ? 'LPBA1' : 'PBA1'
-  key = [id, season, tour, type]
+  type = { 'dream' => 'PBA2', 'challenge' => 'PBA3' }[cur_tour] || (req.query['type'].to_s == 'LPBA' ? 'LPBA1' : 'PBA1')
+  key = [cur_tour, id, season, tour, type]
   hit = official_cache[key]
   if !hit || Time.now - hit[0] > 600
     v = { rank: pba_json.("rank?seasonCode=#{season}&pbaType=#{type}&memCode=#{id}"),
@@ -249,8 +268,8 @@ end
 league_cache = {}
 srv.mount_proc('/api/league') do |req, res|
   type = req.query['type'].to_s.force_encoding('utf-8')   # 바이너리 문자열은 SQLite 에 BLOB 으로 넘어가 비교가 안 된다
-  key = [type, File.mtime(DB_PATH)]
-  league_cache.delete_if { |k, _| k[0] == type && k != key }   # DB 가 새로 만들어지면 옛 응답(수십 MB)은 버린다
+  key = [type, db_path, File.mtime(db_path)]
+  league_cache.delete_if { |k, _| k[0, 2] == key[0, 2] && k != key }   # DB 가 새로 만들어지면 옛 응답(수십 MB)은 버린다
   league_cache[key] ||= begin
     list = rows('SELECT g.pst, g.date, g.opp, g.opp_name, g.player, g.player_name, g.tour, g.season, g.seq, g.round_raw, g.round_code, g.single, g.win, g.sw, g.sl, g.avg, g.hr, g.pts, g.inn, g.ball, g.shutout, g.tiebreak, g.sets, g.target, g.time, o.sets AS opp_raw FROM games g LEFT JOIN games o ON o.pst = g.pst AND o.player = g.opp WHERE g.type = ?', type)
     list = list.map { |g| raw = g.delete('opp_raw'); g.merge('sets' => add_flow!(JSON.parse(g['sets'] || '[]'), raw, type).map { |s| s.reject { |k, _| k == 'runs_list' } }, 'tiebreak' => g['tiebreak'] && JSON.parse(g['tiebreak'])) }
@@ -354,7 +373,7 @@ srv.mount_proc('/api/live') do |req, res|
   out = { at: Time.now.strftime('%H:%M:%S'), indiv: [], team: [] }
   want = req.query['players'].to_s.split(',')
   begin
-    tours = JSON.parse(File.read(File.join(ROOT, 'data', 'tours.json'))).select { |t| t['status'] == '진행중' }
+    tours = JSON.parse(File.read(File.join(data_dir, 'tours.json'))).select { |t| t['status'] == '진행중' }
     season_of = tours.map { |t| [t['code'], t['season']] }.to_h
     out[:indiv] = Live.individual(tours).map do |m|
       m = m.merge(target: live_target(m[:type], m[:round], season_of[m[:tour]]))
@@ -411,11 +430,12 @@ draw_sched = lambda do |code|
 end
 srv.mount_proc('/api/draw') do |_req, res|
   require 'nokogiri'
-  hit = draw_cache[:all]
+  dkey = cur_tour || :all
+  hit = draw_cache[dkey]
   if hit && Time.now - hit[0] < 60
     json.(res, hit[1]); next
   end
-  all = JSON.parse(File.read(File.join(ROOT, 'data', 'tours.json'))) rescue []
+  all = JSON.parse(File.read(File.join(data_dir, 'tours.json'))) rescue []
   tours = %w[PBA LPBA].map do |ty|
     mine = all.select { |t| t['type'] == ty }
     mine.find { |t| t['status'] == '진행중' } || mine.max_by { |t| t['start'].to_s }
@@ -426,7 +446,7 @@ srv.mount_proc('/api/draw') do |_req, res|
     t.slice('code', 'type', 'season', 'name', 'status', 'start').merge(sched: sched,
       live: live.select { |m| m[:tour] == t['code'] }.map { |m| { no: m[:no], round: m[:round], rc: DRAW_ROUND.(m[:round]), players: m[:players].map { |p| p.slice(:code, :name, :sets) } } })
   end }
-  draw_cache[:all] = [Time.now, out] if out[:tours].any? { |t| t[:sched].any? || t[:live].any? }   # 비어 있으면(홈피 일시 오류일 수 있음) 다음 요청 때 다시
+  draw_cache[dkey] = [Time.now, out] if out[:tours].any? { |t| t[:sched].any? || t[:live].any? }   # 비어 있으면(홈피 일시 오류일 수 있음) 다음 요청 때 다시
   json.(res, out)
 end
 # ── 팀리그 (data/team.db): 화면이 한 번에 전부 받아서 계산한다 ──
@@ -464,9 +484,9 @@ srv.mount_proc('/api/uilog') do |req, res|
   res.body = ''
 end
 srv.mount_proc('/api/meta') do |_req, res|
-  json.(res, rows("SELECT MAX(date) AS last_date, COUNT(*) / 2 AS matches FROM games").first.merge('built' => [File.mtime(DB_PATH), File.exist?(TEAM_DB) ? File.mtime(TEAM_DB) : Time.at(0)].max.strftime('%Y-%m-%d %H:%M'),
+  json.(res, rows("SELECT MAX(date) AS last_date, COUNT(*) / 2 AS matches FROM games").first.merge('built' => [File.mtime(db_path), File.exist?(TEAM_DB) ? File.mtime(TEAM_DB) : Time.at(0)].max.strftime('%Y-%m-%d %H:%M'),
                                                                                                        # 화면 파일이 바뀐 시각: 바뀌면 화면이 스스로 새로고침한다
-                                                                                                       'ui' => Dir[File.join(ROOT, 'app', '*')].map { |f| File.mtime(f) }.max.to_f))
+                                                                                                       'subtours' => SUB_TOURS.select { |t| File.exist?(File.join(ROOT, 'data', t, 'pba.db')) }, 'ui' => Dir[File.join(ROOT, 'app', '*')].map { |f| File.mtime(f) }.max.to_f))
 end
 # 머리줄 '업데이트' 버튼: POST = 지금 바로 update_app.sh (자동 업데이트가 돌고 있으면 새로 띄우지 않고 그것을 기다림)
 #  GET = 업데이트 중인지 · 버튼으로 띄운 마지막 업데이트가 잘 끝났는지
@@ -500,7 +520,7 @@ srv.mount_proc('/api/active') { |_req, res| $last_active = Time.now; json.(res, 
 if PORT == 4580 || ENV['AUTO_UPDATE'] == '1'
   # 대회가 열리는 날: 개인투어 대회 기간(또는 홈피 '진행중')이거나, 팀리그 라운드의 첫 경기일~마지막 경기일 사이
   match_day = lambda do |d|
-    tours = (JSON.parse(File.read(File.join(ROOT, 'data', 'tours.json'))) rescue [])
+    tours = [nil, *SUB_TOURS].flat_map { |t| JSON.parse(File.read(File.join(ROOT, 'data', *t, 'tours.json'))) rescue [] }
     sched = (JSON.parse(File.read(File.join(ROOT, 'data', 'team_schedule.json'))) rescue [])
     tours.any? { |t| t['status'] == '진행중' || (t['start'].to_s <= d && d <= t['end'].to_s) } ||
       sched.group_by { |g| [g['league'], g['round']] }.any? { |_, gs| ds = gs.map { |g| g['date'].to_s }; ds.min <= d && d <= ds.max }
@@ -519,17 +539,22 @@ if PORT == 4580 || ENV['AUTO_UPDATE'] == '1'
     end
   end
   Thread.new do
-    prev_i = prev_t = nil
+    prev_i = prev_t = prev_d = nil
     quick = ->(*args) { Process.detach(spawn('/bin/zsh', File.join(ROOT, 'quick_update.sh'), *args, out: File::NULL, err: File::NULL)) }
     loop do
       sleep 30
-      next (prev_i = prev_t = nil) if Time.now - $last_active > 75   # 앱을 안 쓰는 동안은 쉰다 (다시 쓰기 시작하면 처음부터 비교)
+      next (prev_i = prev_t = prev_d = nil) if Time.now - $last_active > 75   # 앱을 안 쓰는 동안은 쉰다 (다시 쓰기 시작하면 처음부터 비교)
       begin
         tours = JSON.parse(File.read(File.join(ROOT, 'data', 'tours.json'))).select { |t| t['status'] == '진행중' }
         cur = tours.empty? ? [] : Live.individual(tours).map { |m| [m[:tour], m[:pst]] }
         done = prev_i ? prev_i - cur : []
         quick.('indiv', done.map(&:first).uniq.join(',')) unless done.empty?
         prev_i = cur
+        dt =(JSON.parse(File.read(File.join(ROOT, 'data', 'dream', 'tours.json'))).select { |t| t['status'] == '진행중' } rescue [])
+        curd = dt.empty? ? [] : Live.individual(dt).map { |m| [m[:tour], m[:pst]] }
+        dd = prev_d ? prev_d - curd : []
+        quick.('dream', dd.map(&:first).uniq.join(',')) unless dd.empty?
+        prev_d = curd
         curt = (Live.team rescue []).map { |m| "#{m[:t1]}-#{m[:t2]}" }
         quick.('team') if prev_t && !(prev_t - curt).empty?
         prev_t = curt
