@@ -194,6 +194,19 @@ def golden(id)
 end
 
 srv = WEBrick::HTTPServer.new(Port: PORT, BindAddress: '127.0.0.1', AccessLog: [], Logger: WEBrick::Log.new($stderr, WEBrick::Log::WARN))
+# 태블릿(아이패드)에서 집 맥으로 들어오기: Tailscale(비공개 연결)이 켜져 있으면 이 맥의 Tailscale 주소(100.x.x.x)에서도 받는다.
+#  집 와이파이 · 인터넷에는 열지 않고 Tailscale 에 같은 계정으로 로그인한 내 기기만 닿는다. 끄려면 PBA_TAILSCALE=0
+require 'socket'
+unless ENV['PBA_TAILSCALE'] == '0'
+  begin
+    Socket.getifaddrs.map(&:addr).compact.select { |ad| ad.ipv4? && ad.ip_address =~ /\A100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./ }.map(&:ip_address).uniq.each do |ip|
+      srv.listen(ip, PORT)
+      $stderr.puts "태블릿용 주소 (Tailscale): http://#{ip}:#{PORT}"
+    end
+  rescue StandardError => e
+    $stderr.puts "Tailscale 주소 열기 실패: #{e.message}"
+  end
+end
 json = ->(res, obj) { res['Content-Type'] = 'application/json; charset=utf-8'; res.body = JSON.generate(obj) }
 # 모든 /api 요청: 처리 전에 그 요청의 투어를 정한다
 srv.define_singleton_method(:mount_proc) do |dir, proc = nil, &block|
